@@ -1,0 +1,1768 @@
+{
+  "cases": [
+    {
+      "case": "UNPLEDGED-WHOLE-TOKEN",
+      "unit": "UNPLEDGED-WHOLE-TOKEN",
+      "participants": [
+        {
+          "role": "quorum 1",
+          "host": "192.168.1.116:20800",
+          "did": "bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q"
+        },
+        {
+          "role": "quorum 2",
+          "host": "192.168.1.131:20500",
+          "did": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu"
+        },
+        {
+          "role": "A (payer)",
+          "host": "192.168.1.108:20500",
+          "did": "bafybmicdpfos7dvmf36o3uufbbcchkc4qgbdvvtdyttmaxdzsq6yx4tj74"
+        },
+        {
+          "role": "B",
+          "host": "192.168.1.116:20300",
+          "did": "bafybmic2gelxnijl6npeiog4qdzlx52pt6fqd6up5m54nbmr6hwfzorfme"
+        },
+        {
+          "role": "C (payee)",
+          "host": "192.168.1.110:20300",
+          "did": "bafybmied4shdifcraabrrcwgobldibxhjbkcognc36huy7phyll2vfovhm"
+        },
+        {
+          "role": "D (payee)",
+          "host": "192.168.1.107:20300",
+          "did": "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim"
+        }
+      ],
+      "operations": [
+        {
+          "at": 1794999906.995,
+          "kind": "tx",
+          "host": "192.168.1.105",
+          "initiator": "bafybmih6fkweeuo32t6bsgzt4wo4xtccurw3m7hzz7eo6b5c5k5rmrj2ii",
+          "owner": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+          "rbt": 2.0,
+          "assets": [],
+          "status": true,
+          "message": "Transaction e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187 completed successfully",
+          "txid": "e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187",
+          "waited_for_fullnode": 0.0,
+          "pacing": "paced"
+        },
+        {
+          "at": 1794999935.476,
+          "kind": "tx",
+          "host": "192.168.1.108:20500",
+          "initiator": "bafybmicdpfos7dvmf36o3uufbbcchkc4qgbdvvtdyttmaxdzsq6yx4tj74",
+          "owner": "bafybmic2gelxnijl6npeiog4qdzlx52pt6fqd6up5m54nbmr6hwfzorfme",
+          "rbt": 2.0,
+          "assets": [],
+          "status": true,
+          "message": "Transaction cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52 completed successfully",
+          "txid": "cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52",
+          "waited_for_fullnode": 0.0,
+          "pacing": ""
+        },
+        {
+          "at": 1794999940.577,
+          "kind": "tx",
+          "host": "192.168.1.116:20300",
+          "initiator": "bafybmic2gelxnijl6npeiog4qdzlx52pt6fqd6up5m54nbmr6hwfzorfme",
+          "owner": "bafybmied4shdifcraabrrcwgobldibxhjbkcognc36huy7phyll2vfovhm",
+          "rbt": 2.0,
+          "assets": [],
+          "status": true,
+          "message": "Transaction e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37 completed successfully",
+          "txid": "e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37",
+          "waited_for_fullnode": 0.0,
+          "pacing": ""
+        },
+        {
+          "at": 1794999946.684,
+          "kind": "tx",
+          "host": "192.168.1.131:20500",
+          "initiator": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+          "owner": "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim",
+          "rbt": 1.0,
+          "assets": [],
+          "status": false,
+          "message": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \\\"60001_181469\\\" not found in quorum tokens\",\"status\":false}\n",
+          "txid": "",
+          "waited_for_fullnode": 0.0,
+          "pacing": ""
+        },
+        {
+          "at": 1794999958.832,
+          "kind": "tx",
+          "host": "192.168.1.131:20500",
+          "initiator": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+          "owner": "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim",
+          "rbt": 1.5,
+          "assets": [],
+          "status": false,
+          "message": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \\\"60001_181469\\\" not found in quorum tokens\",\"status\":false}\n",
+          "txid": "",
+          "waited_for_fullnode": 0.0,
+          "pacing": ""
+        },
+        {
+          "at": 1794999970.642,
+          "kind": "tx",
+          "host": "192.168.1.131:20500",
+          "initiator": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+          "owner": "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim",
+          "rbt": 0.5,
+          "assets": [],
+          "status": true,
+          "message": "Transaction f81d4a290575fe039aaca50d56e84e00139aaea6c4d735d159dcd605959d193f completed successfully",
+          "txid": "f81d4a290575fe039aaca50d56e84e00139aaea6c4d735d159dcd605959d193f",
+          "waited_for_fullnode": 0.0,
+          "pacing": ""
+        }
+      ],
+      "wallets": {
+        "bafybmicdpfos7dvmf36o3uufbbcchkc4qgbdvvtdyttmaxdzsq6yx4tj74": {
+          "role": "A (payer)",
+          "host": "192.168.1.108:20500",
+          "before": {
+            "free": 87.856,
+            "locked": 0,
+            "committed": 2.0,
+            "burnt_for_ft": 2.0,
+            "burnt": 4.965,
+            "pledged": 0.0
+          },
+          "after": {
+            "free": 85.856,
+            "locked": 0,
+            "committed": 2.0,
+            "burnt_for_ft": 2.0,
+            "burnt": 4.965,
+            "pledged": 0.0
+          },
+          "changes": "2 status change(s), 2 chain row(s), free -2.000"
+        },
+        "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim": {
+          "role": "D (payee)",
+          "host": "192.168.1.107:20300",
+          "before": {
+            "free": 1.37,
+            "locked": 0,
+            "committed": 1.0,
+            "burnt_for_ft": 1.0,
+            "burnt": 1.65,
+            "pledged": 0.0
+          },
+          "after": {
+            "free": 1.87,
+            "locked": 0,
+            "committed": 1.0,
+            "burnt_for_ft": 1.0,
+            "burnt": 1.65,
+            "pledged": 0.0
+          },
+          "changes": "+1 token(s), 2 chain row(s), free +0.500"
+        },
+        "bafybmied4shdifcraabrrcwgobldibxhjbkcognc36huy7phyll2vfovhm": {
+          "role": "C (payee)",
+          "host": "192.168.1.110:20300",
+          "before": {
+            "free": 1.37,
+            "locked": 0,
+            "committed": 1.0,
+            "burnt_for_ft": 1.0,
+            "burnt": 1.65,
+            "pledged": 0.0
+          },
+          "after": {
+            "free": 3.37,
+            "locked": 0,
+            "committed": 1.0,
+            "burnt_for_ft": 1.0,
+            "burnt": 1.65,
+            "pledged": 0.0
+          },
+          "changes": "+2 token(s), 43 chain row(s), free +2.000"
+        },
+        "bafybmic2gelxnijl6npeiog4qdzlx52pt6fqd6up5m54nbmr6hwfzorfme": {
+          "role": "B",
+          "host": "192.168.1.116:20300",
+          "before": {
+            "free": 0,
+            "locked": 0,
+            "committed": 2.0,
+            "burnt_for_ft": 2.0,
+            "burnt": 3.3,
+            "pledged": 0.0
+          },
+          "after": {
+            "free": 0,
+            "locked": 0,
+            "committed": 2.0,
+            "burnt_for_ft": 2.0,
+            "burnt": 3.3,
+            "pledged": 0.0
+          },
+          "changes": "+2 token(s), 43 chain row(s)"
+        }
+      },
+      "checks": [
+        {
+          "check": "db",
+          "ok": null,
+          "detail": "could not read the database of the quorum 1, quorum 2 - the database checks are incomplete (a lab problem, not a verdict)"
+        },
+        {
+          "check": "persisted",
+          "ok": true,
+          "detail": "every transaction that went through is recorded by both sides",
+          "missing": []
+        },
+        {
+          "check": "fullnode",
+          "ok": true,
+          "detail": "all 4 fullnode(s) accepted 4 of 4",
+          "rejected": {},
+          "status": {
+            "e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187": "accepted",
+            "cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52": "accepted",
+            "e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37": "accepted",
+            "f81d4a290575fe039aaca50d56e84e00139aaea6c4d735d159dcd605959d193f": "accepted"
+          },
+          "per_fullnode": {
+            "192.168.1.101": {
+              "accepted": 4,
+              "rejected": {},
+              "not_seen": []
+            },
+            "192.168.1.102": {
+              "accepted": 4,
+              "rejected": {},
+              "not_seen": []
+            },
+            "192.168.1.103": {
+              "accepted": 4,
+              "rejected": {},
+              "not_seen": []
+            },
+            "192.168.1.104": {
+              "accepted": 4,
+              "rejected": {},
+              "not_seen": []
+            }
+          },
+          "disagree": [],
+          "unreadable": []
+        }
+      ],
+      "known_bug_refusals": {
+        "ex-quorum cannot spend tokens it pledged (checks.go:309)": 2
+      },
+      "db_summary": "Database: 6 transaction(s) incl. 1 faucet top-up(s): 4 went through, 2 refused; KNOWN PRODUCT BUG behind 2 of the refusals: ex-quorum cannot spend tokens it pledged (checks.go:309); could not read the database of the quorum 1, quorum 2 - the database checks are incomplete (a lab problem, not a verdict); every transaction that went through is recorded by both sides; all 4 fullnode(s) accepted 4 of 4.",
+      "tokens_moved": [
+        {
+          "token": "60001_104770",
+          "chain": 20,
+          "from": "bafybmicdpfos7dvmf36o3uufbbcchkc4qgbdvvtdyttmaxdzsq6yx4tj74",
+          "from_host": "192.168.1.108:20500",
+          "to": "bafybmic2gelxnijl6npeiog4qdzlx52pt6fqd6up5m54nbmr6hwfzorfme",
+          "to_host": "192.168.1.116:20300",
+          "why": "A pays B, Q pledges its tokens"
+        },
+        {
+          "token": "60001_10820",
+          "chain": 19,
+          "from": "bafybmicdpfos7dvmf36o3uufbbcchkc4qgbdvvtdyttmaxdzsq6yx4tj74",
+          "from_host": "192.168.1.108:20500",
+          "to": "bafybmic2gelxnijl6npeiog4qdzlx52pt6fqd6up5m54nbmr6hwfzorfme",
+          "to_host": "192.168.1.116:20300",
+          "why": "A pays B, Q pledges its tokens"
+        }
+      ],
+      "steps": [
+        {
+          "wrong": [],
+          "damage": [],
+          "hardware": [],
+          "known": {},
+          "recovered": null,
+          "undelivered": [],
+          "refusals": {
+            "stated": 0,
+            "unclear": 0,
+            "late": 0
+          },
+          "id": "S1",
+          "title": "Set-up",
+          "expect": "Q holds T1 and T2 alone, Free",
+          "outcome": "PASS",
+          "summary": "Q = bafybmibcnosbh6t on .131:20500; Q2 = bafybmiaj3b3637v on .116:20800; A = bafybmicdpfos7dv on .108:20500; B = bafybmic2gelxnij on .116:20300; C = bafybmied4shdifc on .110:20300; D = bafybmia4zxjmust on .107:20300; Q's tokens 60001_181469, 60001_18147, given by the faucet in transaction(s) e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187; Q also has 4.000 RBT from earlier runs burnt for FTs or committed to contracts - Rubix never pays or pledges it, so the holdings below leave it out; the tokens A pays next: 60001_104770, 60001_10820; after set-up - Q (bafybmibcnosbh6t on .131:20500): 60001_181469 1.0 Free, 60001_18147 1.0 Free; after set-up - A (bafybmicdpfos7dv on .108:20500): 60001_104770 1.0 Free, 60001_10820 1.0 Free; after set-up - B (bafybmic2gelxnij on .116:20300): nothing; after set-up - 60001_181469's chain on Q's node ends: 0 f60ed30feea7c645 mint; 1 e99ab52e9d2953cd transfer; after set-up - 60001_18147's chain on Q's node ends: 0 bc7be95a68a0bb96 mint; 1 e99ab52e9d2953cd transfer",
+          "seconds": 0.1,
+          "data": {
+            "faucet_transactions": [
+              "e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187"
+            ],
+            "holdings": {
+              "after set-up": {
+                "participants": {
+                  "Q": {
+                    "node": "192.168.1.131:20500",
+                    "did": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                    "holds": [
+                      [
+                        "60001_181469",
+                        1.0,
+                        "Free"
+                      ],
+                      [
+                        "60001_18147",
+                        1.0,
+                        "Free"
+                      ]
+                    ]
+                  },
+                  "A": {
+                    "node": "192.168.1.108:20500",
+                    "did": "bafybmicdpfos7dvmf36o3uufbbcchkc4qgbdvvtdyttmaxdzsq6yx4tj74",
+                    "holds": [
+                      [
+                        "60001_104770",
+                        1.0,
+                        "Free"
+                      ],
+                      [
+                        "60001_10820",
+                        1.0,
+                        "Free"
+                      ]
+                    ]
+                  },
+                  "B": {
+                    "node": "192.168.1.116:20300",
+                    "did": "bafybmic2gelxnijl6npeiog4qdzlx52pt6fqd6up5m54nbmr6hwfzorfme",
+                    "holds": []
+                  }
+                },
+                "chains_on_Q": {
+                  "60001_181469": [
+                    [
+                      0,
+                      "f60ed30feea7c6456ebf6ea12fa45e88a93ed3baeba3588fd4878fad9147877a",
+                      "mint"
+                    ],
+                    [
+                      1,
+                      "e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187",
+                      "transfer"
+                    ]
+                  ],
+                  "60001_18147": [
+                    [
+                      0,
+                      "bc7be95a68a0bb965111ac0905589eaa4132d71679eab262caa8a5fa09419f0f",
+                      "mint"
+                    ],
+                    [
+                      1,
+                      "e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187",
+                      "transfer"
+                    ]
+                  ]
+                }
+              }
+            }
+          },
+          "ops": [],
+          "checks": [],
+          "machines": {}
+        },
+        {
+          "wrong": [],
+          "damage": [],
+          "hardware": [],
+          "known": {},
+          "recovered": null,
+          "undelivered": [],
+          "refusals": {
+            "stated": 0,
+            "unclear": 0,
+            "late": 0
+          },
+          "id": "S2",
+          "title": "A pays B, Q signs and pledges T1 and T2",
+          "expect": "accepted and credited to B; T1 and T2 Pledged under Q, each chain ending with a pledge entry",
+          "outcome": "PASS",
+          "summary": "1/1 accepted in p50 0.2s p95 0.2s max 0.2s; busiest machine .108 at 10% CPU; A pays B (Q signs): 2.0 RBT, accepted, transaction cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52; after A pays B - Q (bafybmibcnosbh6t on .131:20500): 60001_181469 1.0 Pledged, 60001_18147 1.0 Pledged; after A pays B - A (bafybmicdpfos7dv on .108:20500): 60001_104770 1.0 Transferred, 60001_10820 1.0 Transferred; after A pays B - B (bafybmic2gelxnij on .116:20300): 60001_104770 1.0 Free, 60001_10820 1.0 Free; after A pays B - 60001_181469's chain on Q's node ends: 0 f60ed30feea7c645 mint; 1 e99ab52e9d2953cd transfer; 2 cb3055b85b774d17 pledge; after A pays B - 60001_18147's chain on Q's node ends: 0 bc7be95a68a0bb96 mint; 1 e99ab52e9d2953cd transfer; 2 cb3055b85b774d17 pledge; the payment's transaction is cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52; the pledge entries' are cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52, cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52",
+          "seconds": 1.1,
+          "data": {
+            "payments": [
+              {
+                "payment": "A pays B (Q signs)",
+                "amount": 2.0,
+                "from": [
+                  "192.168.1.108:20500",
+                  "bafybmicdpfos7dvmf36o3uufbbcchkc4qgbdvvtdyttmaxdzsq6yx4tj74"
+                ],
+                "to": [
+                  "192.168.1.116:20300",
+                  "bafybmic2gelxnijl6npeiog4qdzlx52pt6fqd6up5m54nbmr6hwfzorfme"
+                ],
+                "quorum": [
+                  "192.168.1.131:20500",
+                  "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu"
+                ],
+                "accepted": true,
+                "transaction_id": "cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52",
+                "refusal": ""
+              }
+            ],
+            "holdings": {
+              "after A pays B": {
+                "participants": {
+                  "Q": {
+                    "node": "192.168.1.131:20500",
+                    "did": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                    "holds": [
+                      [
+                        "60001_181469",
+                        1.0,
+                        "Pledged"
+                      ],
+                      [
+                        "60001_18147",
+                        1.0,
+                        "Pledged"
+                      ]
+                    ]
+                  },
+                  "A": {
+                    "node": "192.168.1.108:20500",
+                    "did": "bafybmicdpfos7dvmf36o3uufbbcchkc4qgbdvvtdyttmaxdzsq6yx4tj74",
+                    "holds": [
+                      [
+                        "60001_104770",
+                        1.0,
+                        "Transferred"
+                      ],
+                      [
+                        "60001_10820",
+                        1.0,
+                        "Transferred"
+                      ]
+                    ]
+                  },
+                  "B": {
+                    "node": "192.168.1.116:20300",
+                    "did": "bafybmic2gelxnijl6npeiog4qdzlx52pt6fqd6up5m54nbmr6hwfzorfme",
+                    "holds": [
+                      [
+                        "60001_104770",
+                        1.0,
+                        "Free"
+                      ],
+                      [
+                        "60001_10820",
+                        1.0,
+                        "Free"
+                      ]
+                    ]
+                  }
+                },
+                "chains_on_Q": {
+                  "60001_181469": [
+                    [
+                      0,
+                      "f60ed30feea7c6456ebf6ea12fa45e88a93ed3baeba3588fd4878fad9147877a",
+                      "mint"
+                    ],
+                    [
+                      1,
+                      "e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187",
+                      "transfer"
+                    ],
+                    [
+                      2,
+                      "cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52",
+                      "pledge"
+                    ]
+                  ],
+                  "60001_18147": [
+                    [
+                      0,
+                      "bc7be95a68a0bb965111ac0905589eaa4132d71679eab262caa8a5fa09419f0f",
+                      "mint"
+                    ],
+                    [
+                      1,
+                      "e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187",
+                      "transfer"
+                    ],
+                    [
+                      2,
+                      "cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52",
+                      "pledge"
+                    ]
+                  ]
+                }
+              }
+            }
+          },
+          "ops": [
+            {
+              "ok": true,
+              "reason": "",
+              "secs": 0.19,
+              "txid": "cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52",
+              "to": "bafybmic2gelxnijl6npeiog4qdzlx52pt6fqd6up5m54nbmr6hwfzorfme",
+              "aside": false,
+              "kind": null
+            }
+          ],
+          "checks": [
+            {
+              "ok": true,
+              "detail": "Q's tokens are not all Pledged 30s after the payment"
+            },
+            {
+              "ok": true,
+              "detail": "not every one of Q's tokens has a chain ending with a pledge entry"
+            }
+          ],
+          "machines": {
+            "192.168.1.108": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 9.7,
+              "iowait_peak": 0.1,
+              "mem_avail_min_pct": 70.3,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": 423377,
+              "load_peak": 3.26,
+              "rss_mb": {
+                "node": 535,
+                "ipfs": 1728,
+                "postgres": 2160
+              },
+              "ntp": "yes"
+            },
+            "192.168.1.116": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 8.5,
+              "iowait_peak": 0.2,
+              "mem_avail_min_pct": 55.6,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": 434250,
+              "load_peak": 6.54,
+              "rss_mb": {
+                "node": 397,
+                "ipfs": 1669,
+                "postgres": 2151
+              },
+              "ntp": "yes"
+            },
+            "192.168.1.131": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 7.4,
+              "iowait_peak": 0.5,
+              "mem_avail_min_pct": 55.1,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": 425430,
+              "load_peak": 4.11,
+              "rss_mb": {
+                "node": 481,
+                "ipfs": 1653,
+                "postgres": 1615
+              },
+              "ntp": "yes"
+            },
+            "controller": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 8.3,
+              "iowait_peak": 0.0,
+              "mem_avail_min_pct": 55.2,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": null,
+              "load_peak": 3.09,
+              "rss_mb": {
+                "node": 0,
+                "ipfs": 0,
+                "postgres": 0
+              },
+              "ntp": ""
+            }
+          }
+        },
+        {
+          "wrong": [],
+          "damage": [],
+          "hardware": [],
+          "known": {},
+          "recovered": null,
+          "undelivered": [],
+          "refusals": {
+            "stated": 0,
+            "unclear": 0,
+            "late": 0
+          },
+          "id": "S3",
+          "title": "B pays C, Q's pledge is released",
+          "expect": "accepted and credited to C; T1 and T2 Free under Q again, each chain's last entry 'unpledge'",
+          "outcome": "PASS",
+          "summary": "1/1 accepted in p50 0.1s p95 0.1s max 0.1s; busiest machine .116 at 16% CPU; B pays C (Q2 signs): 2.0 RBT, accepted, transaction e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37; after B pays C - Q (bafybmibcnosbh6t on .131:20500): 60001_181469 1.0 Free, 60001_18147 1.0 Free; after B pays C - B (bafybmic2gelxnij on .116:20300): nothing; after B pays C - C (bafybmied4shdifc on .110:20300): nothing; after B pays C - 60001_181469's chain on Q's node ends: 0 f60ed30feea7c645 mint; 1 e99ab52e9d2953cd transfer; 2 cb3055b85b774d17 pledge; 3 e3783b707bbc8947 unpledge; after B pays C - 60001_18147's chain on Q's node ends: 0 bc7be95a68a0bb96 mint; 1 e99ab52e9d2953cd transfer; 2 cb3055b85b774d17 pledge; 3 e3783b707bbc8947 unpledge; Q's pledge came back 0.0s after B paid C",
+          "seconds": 1.0,
+          "data": {
+            "payments": [
+              {
+                "payment": "B pays C (Q2 signs)",
+                "amount": 2.0,
+                "from": [
+                  "192.168.1.116:20300",
+                  "bafybmic2gelxnijl6npeiog4qdzlx52pt6fqd6up5m54nbmr6hwfzorfme"
+                ],
+                "to": [
+                  "192.168.1.110:20300",
+                  "bafybmied4shdifcraabrrcwgobldibxhjbkcognc36huy7phyll2vfovhm"
+                ],
+                "quorum": [
+                  "192.168.1.116:20800",
+                  "bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q"
+                ],
+                "accepted": true,
+                "transaction_id": "e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37",
+                "refusal": ""
+              }
+            ],
+            "holdings": {
+              "after B pays C": {
+                "participants": {
+                  "Q": {
+                    "node": "192.168.1.131:20500",
+                    "did": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                    "holds": [
+                      [
+                        "60001_181469",
+                        1.0,
+                        "Free"
+                      ],
+                      [
+                        "60001_18147",
+                        1.0,
+                        "Free"
+                      ]
+                    ]
+                  },
+                  "B": {
+                    "node": "192.168.1.116:20300",
+                    "did": "bafybmic2gelxnijl6npeiog4qdzlx52pt6fqd6up5m54nbmr6hwfzorfme",
+                    "holds": []
+                  },
+                  "C": {
+                    "node": "192.168.1.110:20300",
+                    "did": "bafybmied4shdifcraabrrcwgobldibxhjbkcognc36huy7phyll2vfovhm",
+                    "holds": []
+                  }
+                },
+                "chains_on_Q": {
+                  "60001_181469": [
+                    [
+                      0,
+                      "f60ed30feea7c6456ebf6ea12fa45e88a93ed3baeba3588fd4878fad9147877a",
+                      "mint"
+                    ],
+                    [
+                      1,
+                      "e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187",
+                      "transfer"
+                    ],
+                    [
+                      2,
+                      "cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52",
+                      "pledge"
+                    ],
+                    [
+                      3,
+                      "e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37",
+                      "unpledge"
+                    ]
+                  ],
+                  "60001_18147": [
+                    [
+                      0,
+                      "bc7be95a68a0bb965111ac0905589eaa4132d71679eab262caa8a5fa09419f0f",
+                      "mint"
+                    ],
+                    [
+                      1,
+                      "e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187",
+                      "transfer"
+                    ],
+                    [
+                      2,
+                      "cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52",
+                      "pledge"
+                    ],
+                    [
+                      3,
+                      "e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37",
+                      "unpledge"
+                    ]
+                  ]
+                }
+              }
+            },
+            "released_after_s": 0.0
+          },
+          "ops": [
+            {
+              "ok": true,
+              "reason": "",
+              "secs": 0.09,
+              "txid": "e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37",
+              "to": "bafybmied4shdifcraabrrcwgobldibxhjbkcognc36huy7phyll2vfovhm",
+              "aside": false,
+              "kind": null
+            }
+          ],
+          "checks": [
+            {
+              "ok": true,
+              "detail": "Q's pledge was not released within 120s of B paying C"
+            },
+            {
+              "ok": true,
+              "detail": "Q's tokens are Free again but not every chain's last entry is 'unpledge'"
+            }
+          ],
+          "machines": {
+            "192.168.1.110": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 14.5,
+              "iowait_peak": 0.5,
+              "mem_avail_min_pct": 73.2,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": 422530,
+              "load_peak": 3.55,
+              "rss_mb": {
+                "node": 529,
+                "ipfs": 1728,
+                "postgres": 2096
+              },
+              "ntp": "yes"
+            },
+            "192.168.1.116": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 15.6,
+              "iowait_peak": 0.3,
+              "mem_avail_min_pct": 55.5,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": 434250,
+              "load_peak": 6.09,
+              "rss_mb": {
+                "node": 415,
+                "ipfs": 1661,
+                "postgres": 2177
+              },
+              "ntp": "yes"
+            },
+            "192.168.1.131": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 14.5,
+              "iowait_peak": 0.1,
+              "mem_avail_min_pct": 55.3,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": 425430,
+              "load_peak": 3.94,
+              "rss_mb": {
+                "node": 481,
+                "ipfs": 1653,
+                "postgres": 1615
+              },
+              "ntp": "yes"
+            },
+            "controller": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 10.3,
+              "iowait_peak": 0.1,
+              "mem_avail_min_pct": 55.0,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": null,
+              "load_peak": 2.92,
+              "rss_mb": {
+                "node": 0,
+                "ipfs": 0,
+                "postgres": 0
+              },
+              "ntp": ""
+            }
+          }
+        },
+        {
+          "wrong": [
+            "1 valid operation(s) refused: 1x initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID "
+          ],
+          "damage": [],
+          "hardware": [],
+          "known": {
+            "ex-quorum cannot spend tokens it pledged (checks.go:309)": 1
+          },
+          "recovered": null,
+          "undelivered": [],
+          "refusals": {
+            "stated": 1,
+            "unclear": 0,
+            "late": 0
+          },
+          "id": "S4",
+          "title": "Q pays D 1 RBT (one whole token), Q2 signs",
+          "expect": "accepted and credited to D",
+          "outcome": "WRONG",
+          "summary": "1 valid operation(s) refused: 1x initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID ; 0/1 accepted; KNOWN PRODUCT BUG: ex-quorum cannot spend tokens it pledged (checks.go:309) (1); busiest machine .107 at 15% CPU; Q pays D 1.0 RBT, one whole token (Q2 signs): 1.0 RBT, REFUSED: initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \"60001_181469\" not found in quorum tokens; payer .131:20500: 43 log line(s), 3 ERROR/WARN - first: 2026-11-18T16:35:46.691+0530 [ERROR] Main.Core.PeerManager.12D3KooWAAjBM8bNUs7wphtoFfQkkZRq5apBXBvZoTFdkG5kKDNc: peer request failed: status=400 body=\"{\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation faile; quorum .116:20800: 30 log line(s), 1 ERROR/WARN - first: 2026-11-18T16:35:46.662+0530 [ERROR] Main.Core: initiateConsensusHandler: transaction info validation failed: err=\"ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \"60001_181469\" not found in quorum tokens\"; receiver .107:20300: 0 log line(s), 0 ERROR/WARN; every participant's log for this payment: /home/rubix/Desktop/rubix/rubix-lab/reports/logs/unpledged-node-logs_2026-11-18_16-35-53.txt; the refusal names 60001_181469; after Q pays D 1.0 RBT, one whole token (Q2 signs) - Q's tokens (bafybmibcnosbh6t on .131:20500): 60001_181469 1.0 Free, 60001_18147 1.0 Free; after Q pays D 1.0 RBT, one whole token (Q2 signs) - Q (bafybmibcnosbh6t on .131:20500): 60001_181469 1.0 Free, 60001_18147 1.0 Free; after Q pays D 1.0 RBT, one whole token (Q2 signs) - D (bafybmia4zxjmust on .107:20300): nothing; after Q pays D 1.0 RBT, one whole token (Q2 signs) - 60001_181469's chain on Q's node ends: 0 f60ed30feea7c645 mint; 1 e99ab52e9d2953cd transfer; 2 cb3055b85b774d17 pledge; 3 e3783b707bbc8947 unpledge; after Q pays D 1.0 RBT, one whole token (Q2 signs) - 60001_18147's chain on Q's node ends: 0 bc7be95a68a0bb96 mint; 1 e99ab52e9d2953cd transfer; 2 cb3055b85b774d17 pledge; 3 e3783b707bbc8947 unpledge",
+          "seconds": 7.5,
+          "data": {
+            "payments": [
+              {
+                "payment": "Q pays D 1.0 RBT, one whole token (Q2 signs)",
+                "amount": 1.0,
+                "from": [
+                  "192.168.1.131:20500",
+                  "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu"
+                ],
+                "to": [
+                  "192.168.1.107:20300",
+                  "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim"
+                ],
+                "quorum": [
+                  "192.168.1.116:20800",
+                  "bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q"
+                ],
+                "accepted": false,
+                "transaction_id": null,
+                "refusal": "initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \"60001_181469\" not found in quorum tokens"
+              }
+            ],
+            "participant_logs": [
+              {
+                "payment": "Q pays D 1.0 RBT, one whole token (Q2 signs)",
+                "refusal": "initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \"60001_181469\" not found in quorum tokens",
+                "file": "/home/rubix/Desktop/rubix/rubix-lab/reports/logs/unpledged-node-logs_2026-11-18_16-35-53.txt",
+                "nodes": [
+                  {
+                    "role": "payer",
+                    "host": "192.168.1.131:20500",
+                    "did": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                    "from": "2026-11-18T16:35:46",
+                    "to": "2026-11-18T16:35:51",
+                    "lines": [
+                      "2026-11-18T16:35:46.635+0530 [INFO]  Main.Core: InitiateTransaction: Starting transaction: reqID=0E8B2ECB-D592-44FC-A5EB-AD917D922C6C initiator=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu owner=bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim hasNFT=false hasSC=false",
+                      "2026-11-18T16:35:46.635+0530 [DEBUG] Main.Core: InitiateTransaction: DID setup complete: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:46.635+0530 [DEBUG] Main.Core: InitiateTransaction: Fetching quorum addresses",
+                      "2026-11-18T16:35:46.636+0530 [INFO]  Main.Core: InitiateTransaction: Quorums found: count=1 primaryQuorum=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:46.636+0530 [DEBUG] Main.Core: InitiateTransaction: Network mode: mode=testnet",
+                      "2026-11-18T16:35:46.636+0530 [DEBUG] Main.Core: InitiateTransaction: Registering deferred token cleanup",
+                      "2026-11-18T16:35:46.636+0530 [INFO]  Main.Core: InitiateTransaction: Building transaction info: maxRetries=3",
+                      "2026-11-18T16:35:46.636+0530 [DEBUG] Main.Core: InitiateTransaction: Attempting to build transaction info: attempt=1 maxRetries=3",
+                      "2026-11-18T16:35:46.636+0530 [DEBUG] Main.Core: Initating BuildTransactionInfoFromRequest",
+                      "2026-11-18T16:35:46.636+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Processing RBT tokens: amount=1",
+                      "2026-11-18T16:35:46.636+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Locking RBT tokens for split: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu amount=1",
+                      "2026-11-18T16:35:46.644+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: RBT tokens locked: count=1 did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:46.644+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Getting token denom array: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:46.644+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Denom map retrieved: denomCount=5",
+                      "2026-11-18T16:35:46.644+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Collecting RBT tokens: amount=1 lockedTokens=1",
+                      "2026-11-18T16:35:46.644+0530 [INFO]  Main.Core: CollectRBTTokens: Starting: transferAmount=1 ownedTokensCount=1",
+                      "2026-11-18T16:35:46.644+0530 [DEBUG] Main.Core: CollectRBTTokens: DID retrieved: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:46.644+0530 [INFO]  Main.Core: CollectRBTTokens: Balance check: totalBalance=1 transferAmount=1",
+                      "2026-11-18T16:35:46.644+0530 [INFO]  Main.Core: CollectRBTTokens: Denom arrays calculated: nonSplitDenomCount=1 remainingAmount=0",
+                      "2026-11-18T16:35:46.644+0530 [DEBUG] Main.Core: CollectRBTTokens: Processing non-split tokens: nonSplitDenomCount=1",
+                      "2026-11-18T16:35:46.644+0530 [INFO]  Main.Core: CollectRBTTokens: Non-split tokens collected: count=1",
+                      "2026-11-18T16:35:46.644+0530 [INFO]  Main.Core: CollectRBTTokens: Tokens added to transfer list (non-split): tokensForTransferCount=1",
+                      "2026-11-18T16:35:46.644+0530 [DEBUG] Main.Core: CollectRBTTokens: Creating genesis transaction: toKeepCount=0 toBurnCount=0",
+                      "2026-11-18T16:35:46.656+0530 [INFO]  Main.Core: CollectRBTTokens: Completed successfully: tokensForTransferCount=1 childRecordsCount=0 parentsToBurnCount=0",
+                      "2026-11-18T16:35:46.656+0530 [INFO]  Main.Core: BuildTransactionInfoFromRequest: RBT tokens collected: tokenCount=1 amount=1",
+                      "2026-11-18T16:35:46.656+0530 [INFO]  Main.Core: BuildTransactionInfoFromRequest: Completed successfully: totalAmount=1 rbtCount=1 ftCount=0 nftCount=0 scCount=0 committedTokensCount=0 network=testnet",
+                      "2026-11-18T16:35:46.656+0530 [INFO]  Main.Core: InitiateTransaction: Successfully built transaction info: attempt=1 transactionValue=1 hasRBT=true hasNFT=false hasSC=false hasCommittedTokens=false",
+                      "2026-11-18T16:35:46.656+0530 [DEBUG] Main.Core: InitiateTransaction: Opening peer connection to quorum: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:46.656+0530 [DEBUG] Main.Core: GetPeerDIDInfo: Resolving peer info: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:46.661+0530 [DEBUG] Main.Core: InitiateTransaction: Peer connection established: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:46.661+0530 [INFO]  Main.Core: InitiateTransaction: Requesting pledge tokens from quorum: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q transactionValue=1",
+                      "2026-11-18T16:35:46.672+0530 [INFO]  Main.Core: InitiateTransaction: Received pledge tokens: tokenCount=1 quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:46.672+0530 [DEBUG] Main.Core: InitiateTransaction: Calculating transaction ID",
+                      "2026-11-18T16:35:46.672+0530 [INFO]  Main.Core: InitiateTransaction: Transaction ID created: transactionID=69d731066bc4b6921286a8ad6b4663637eadd8b33a94a103737735bc1986bce9",
+                      "2026-11-18T16:35:46.672+0530 [DEBUG] Main.Core: InitiateTransaction: Signing transaction with initiator DID: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:46.672+0530 [DEBUG] Main.Core: InitiateTransaction: Transaction signed: signatureLength=96",
+                      "2026-11-18T16:35:46.672+0530 [INFO]  Main.Core: InitiateTransaction: Initiating consensus with quorum: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q transactionID=69d731066bc4b6921286a8ad6b4663637eadd8b33a94a103737735bc1986bce9",
+                      "2026-11-18T16:35:46.691+0530 [ERROR] Main.Core.PeerManager.12D3KooWAAjBM8bNUs7wphtoFfQkkZRq5apBXBvZoTFdkG5kKDNc: peer request failed: status=400 body=\"{\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \\\"60001_181469\\\" not found in quorum tokens\",\"status\":false}",
+                      "2026-11-18T16:35:46.691+0530 [ERROR] Main.Core: InitiateTransaction: Consensus request failed: err=\"peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \\\"60001_181469\\\" not found in quorum tokens\",\"status\":false}",
+                      "2026-11-18T16:35:46.692+0530 [WARN]  Main.Core: InitiateTransaction: Transaction failed, releasing locked tokens: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:46.695+0530 [INFO]  Main.Core: InitiateTransaction: released locked RBT tokens after failed transaction: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:46.695+0530 [INFO]  Main.Core: InitiateTransaction: released locked FTs after failed transaction: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:46.696+0530 [INFO]  Main.Core: InitiateTransaction: released locked NFT/SC tokens after failed transaction: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu referenceID=0E8B2ECB-D592-44FC-A5EB-AD917D922C6C count=0"
+                    ]
+                  },
+                  {
+                    "role": "quorum",
+                    "host": "192.168.1.116:20800",
+                    "did": "bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                    "from": "2026-11-18T16:35:46",
+                    "to": "2026-11-18T16:35:52",
+                    "lines": [
+                      "2026-11-18T16:35:46.634+0530 [DEBUG] Main.Core: Request for pledge tokens: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:46.636+0530 [INFO]  Main.Core: ReqPledgeToken : Request received to pledge tokens for transaction: referenceId=0E8B2ECB-D592-44FC-A5EB-AD917D922C6C transactionValue=1 networkMode=testnet",
+                      "2026-11-18T16:35:46.642+0530 [INFO]  Main.Core: The transactionValue in ReqPledgeToken is : EXTRA_VALUE_AT_END=1",
+                      "2026-11-18T16:35:46.643+0530 [INFO]  Main.Core: CollectRBTTokens: Starting: transferAmount=1 ownedTokensCount=1",
+                      "2026-11-18T16:35:46.643+0530 [DEBUG] Main.Core: CollectRBTTokens: DID retrieved: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:46.643+0530 [INFO]  Main.Core: CollectRBTTokens: Balance check: totalBalance=1 transferAmount=1",
+                      "2026-11-18T16:35:46.643+0530 [INFO]  Main.Core: CollectRBTTokens: Denom arrays calculated: nonSplitDenomCount=1 remainingAmount=0",
+                      "2026-11-18T16:35:46.643+0530 [DEBUG] Main.Core: CollectRBTTokens: Processing non-split tokens: nonSplitDenomCount=1",
+                      "2026-11-18T16:35:46.643+0530 [INFO]  Main.Core: CollectRBTTokens: Non-split tokens collected: count=1",
+                      "2026-11-18T16:35:46.643+0530 [INFO]  Main.Core: CollectRBTTokens: Tokens added to transfer list (non-split): tokensForTransferCount=1",
+                      "2026-11-18T16:35:46.643+0530 [DEBUG] Main.Core: CollectRBTTokens: Creating genesis transaction: toKeepCount=0 toBurnCount=0",
+                      "2026-11-18T16:35:46.643+0530 [INFO]  Main.Core: CollectRBTTokens: Completed successfully: tokensForTransferCount=1 childRecordsCount=0 parentsToBurnCount=0",
+                      "2026-11-18T16:35:46.643+0530 [INFO]  Main.Core: ReqPledgeToken: Returning pledge response: referenceId=0E8B2ECB-D592-44FC-A5EB-AD917D922C6C tokenCount=1 pledgeTokenPrevTxIDs=map[60001_123957:9650f5e4435c2abdfc712773c69bbbb373ecd93affb744bb8038b9e7533ee046]",
+                      "2026-11-18T16:35:46.644+0530 [INFO]  Main.Core: requestPledgeTokenHandler: released non-selected locked tokens: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q selectedCount=1",
+                      "2026-11-18T16:35:46.645+0530 [INFO]  Main.Core: initiateConsensusHandler: Request received: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:46.645+0530 [INFO]  Main.Core: initiateConsensusHandler: Quorum DID crypto loaded: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:46.645+0530 [INFO]  Main.Core: Consensus request parsed successfully: request=\"{0E8B2ECB-D592-44FC-A5EB-AD917D922C6C 0xc0014ca880 MEQCIBV7M8pTciIJPSUCrj3ecjqzEbzGoWQXdGydZxJX6A11AiAa9H58OGAycITI+AyIct5yLKwmZPeW45d/jvf/d8spsQ== false}\"",
+                      "2026-11-18T16:35:46.645+0530 [DEBUG] Main.Core: TokenChainIntigrityCheck: token not found locally, marking for sync: tokenID=60001_181469 label=rbt",
+                      "2026-11-18T16:35:46.645+0530 [DEBUG] Main.Core: SyncTransactionChainsFromPeer: Starting sync: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu tokenIDs=[60001_181469] tokenCount=1 excludeTxIDs=[69d731066bc4b6921286a8ad6b4663637eadd8b33a94a103737735bc1986bce9] prevTxIDs=map[60001_181469:e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37] isFullnode=false",
+                      "2026-11-18T16:35:46.645+0530 [DEBUG] Main.Core: GetPeerDIDInfo: Resolving peer info: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:46.647+0530 [DEBUG] Main.Core: SyncTransactionChainsFromPeer: Peer connection established, sending sync request: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:46.653+0530 [DEBUG] Main.Core: SyncTransactionChainsFromPeer: Received response from peer: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu tokenCount=1 txCountByToken=map[60001_181469:4] message=ok",
+                      "2026-11-18T16:35:46.653+0530 [INFO]  Main.Core: SyncTransactionChainsFromPeer: Applying chain for token: tokenID=60001_181469 txCount=4",
+                      "2026-11-18T16:35:46.661+0530 [INFO]  Main.Core: applyTokenChainFromSync: applied chain entries: tokenID=60001_181469 count=4 startPos=0",
+                      "2026-11-18T16:35:46.661+0530 [INFO]  Main.Core: SyncTransactionChainsFromPeer: Chain applied successfully: tokenID=60001_181469 txCount=4",
+                      "2026-11-18T16:35:46.661+0530 [INFO]  Main.Core: SyncTransactionChainsFromPeer: Sync completed: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu tokenCount=1",
+                      "2026-11-18T16:35:46.662+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: genesis not a resolvable split (skipping): genesis=e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37 children=[60001_181469] resolveErr=<nil> committedTokens=0",
+                      "2026-11-18T16:35:46.662+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: no split-genesis ancestors to check; nothing to do",
+                      "2026-11-18T16:35:46.662+0530 [ERROR] Main.Core: initiateConsensusHandler: transaction info validation failed: err=\"ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \"60001_181469\" not found in quorum tokens\"",
+                      "2026-11-18T16:35:46.663+0530 [INFO]  Main.Core: initiateConsensusHandler: released locked tokens on abort (pledge not committed): did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q referenceID=0E8B2ECB-D592-44FC-A5EB-AD917D922C6C"
+                    ]
+                  },
+                  {
+                    "role": "receiver",
+                    "host": "192.168.1.107:20300",
+                    "did": "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim",
+                    "from": "2026-11-18T16:35:46",
+                    "to": "2026-11-18T16:35:52",
+                    "lines": []
+                  }
+                ]
+              }
+            ],
+            "holdings": {
+              "after Q pays D 1.0 RBT, one whole token (Q2 signs)": {
+                "participants": {
+                  "Q's tokens": {
+                    "node": "192.168.1.131:20500",
+                    "did": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                    "holds": [
+                      [
+                        "60001_181469",
+                        1.0,
+                        "Free"
+                      ],
+                      [
+                        "60001_18147",
+                        1.0,
+                        "Free"
+                      ]
+                    ]
+                  },
+                  "Q": {
+                    "node": "192.168.1.131:20500",
+                    "did": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                    "holds": [
+                      [
+                        "60001_181469",
+                        1.0,
+                        "Free"
+                      ],
+                      [
+                        "60001_18147",
+                        1.0,
+                        "Free"
+                      ]
+                    ]
+                  },
+                  "D": {
+                    "node": "192.168.1.107:20300",
+                    "did": "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim",
+                    "holds": []
+                  }
+                },
+                "chains_on_Q": {
+                  "60001_181469": [
+                    [
+                      0,
+                      "f60ed30feea7c6456ebf6ea12fa45e88a93ed3baeba3588fd4878fad9147877a",
+                      "mint"
+                    ],
+                    [
+                      1,
+                      "e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187",
+                      "transfer"
+                    ],
+                    [
+                      2,
+                      "cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52",
+                      "pledge"
+                    ],
+                    [
+                      3,
+                      "e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37",
+                      "unpledge"
+                    ]
+                  ],
+                  "60001_18147": [
+                    [
+                      0,
+                      "bc7be95a68a0bb965111ac0905589eaa4132d71679eab262caa8a5fa09419f0f",
+                      "mint"
+                    ],
+                    [
+                      1,
+                      "e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187",
+                      "transfer"
+                    ],
+                    [
+                      2,
+                      "cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52",
+                      "pledge"
+                    ],
+                    [
+                      3,
+                      "e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37",
+                      "unpledge"
+                    ]
+                  ]
+                }
+              }
+            }
+          },
+          "ops": [
+            {
+              "ok": false,
+              "reason": "initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \"60001_181469\" not found in quorum tokens",
+              "secs": 0.07,
+              "txid": null,
+              "to": "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim",
+              "aside": false,
+              "kind": "stated"
+            }
+          ],
+          "checks": [],
+          "machines": {
+            "192.168.1.107": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 15.2,
+              "iowait_peak": 0.2,
+              "mem_avail_min_pct": 69.3,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": 415045,
+              "load_peak": 6.55,
+              "rss_mb": {
+                "node": 526,
+                "ipfs": 1709,
+                "postgres": 7434
+              },
+              "ntp": "yes"
+            },
+            "192.168.1.116": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 12.7,
+              "iowait_peak": 0.1,
+              "mem_avail_min_pct": 55.5,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": 434250,
+              "load_peak": 5.6,
+              "rss_mb": {
+                "node": 416,
+                "ipfs": 1665,
+                "postgres": 2181
+              },
+              "ntp": "yes"
+            },
+            "192.168.1.131": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 14.7,
+              "iowait_peak": 0.0,
+              "mem_avail_min_pct": 55.2,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": 425430,
+              "load_peak": 3.62,
+              "rss_mb": {
+                "node": 482,
+                "ipfs": 1665,
+                "postgres": 1616
+              },
+              "ntp": "yes"
+            },
+            "controller": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 9.6,
+              "iowait_peak": 0.1,
+              "mem_avail_min_pct": 55.1,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": null,
+              "load_peak": 2.85,
+              "rss_mb": {
+                "node": 0,
+                "ipfs": 0,
+                "postgres": 0
+              },
+              "ntp": ""
+            }
+          }
+        },
+        {
+          "wrong": [
+            "1 valid operation(s) refused: 1x initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID "
+          ],
+          "damage": [],
+          "hardware": [],
+          "known": {
+            "ex-quorum cannot spend tokens it pledged (checks.go:309)": 1
+          },
+          "recovered": null,
+          "undelivered": [],
+          "refusals": {
+            "stated": 1,
+            "unclear": 0,
+            "late": 0
+          },
+          "id": "S5",
+          "title": "Q pays D 1.5 RBT (a whole token and half of another), Q2 signs",
+          "expect": "accepted and credited to D",
+          "outcome": "WRONG",
+          "summary": "1 valid operation(s) refused: 1x initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID ; 0/1 accepted; KNOWN PRODUCT BUG: ex-quorum cannot spend tokens it pledged (checks.go:309) (1); busiest machine .116 at 12% CPU; Q pays D 1.5 RBT, a whole token and half of another (Q2 signs): 1.5 RBT, REFUSED: initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \"60001_181469\" not found in quorum tokens; payer .131:20500: 53 log line(s), 3 ERROR/WARN - first: 2026-11-18T16:35:58.829+0530 [ERROR] Main.Core.PeerManager.12D3KooWAAjBM8bNUs7wphtoFfQkkZRq5apBXBvZoTFdkG5kKDNc: peer request failed: status=400 body=\"{\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation faile; quorum .116:20800: 56 log line(s), 8 ERROR/WARN - first: 2026-11-18T16:35:58.353+0530 [WARN]  Main.Core.wallet: CheckTxnsPresentInUnpledgeSequenceInfo: transaction tokens from incoming unpledge transaction do not match with transaction tokens in unpledge_sequence_info \u2014 skip (not the correct transaction to unpledge ; receiver .107:20300: 4 log line(s), 0 ERROR/WARN; every participant's log for this payment: /home/rubix/Desktop/rubix/rubix-lab/reports/logs/unpledged-node-logs_2026-11-18_16-35-53.txt; the refusal names 60001_181469; after Q pays D 1.5 RBT, a whole token and half of another (Q2 signs) - Q's tokens (bafybmibcnosbh6t on .131:20500): 60001_181469 1.0 Free, 60001_18147 1.0 Burnt; after Q pays D 1.5 RBT, a whole token and half of another (Q2 signs) - Q (bafybmibcnosbh6t on .131:20500): 60001_181469 1.0 Free, 60001_18147_1 0.5 Free, 60001_18147_2 0.5 Free; after Q pays D 1.5 RBT, a whole token and half of another (Q2 signs) - D (bafybmia4zxjmust on .107:20300): nothing; after Q pays D 1.5 RBT, a whole token and half of another (Q2 signs) - 60001_181469's chain on Q's node ends: 0 f60ed30feea7c645 mint; 1 e99ab52e9d2953cd transfer; 2 cb3055b85b774d17 pledge; 3 e3783b707bbc8947 unpledge; after Q pays D 1.5 RBT, a whole token and half of another (Q2 signs) - 60001_18147's chain on Q's node ends: 0 bc7be95a68a0bb96 mint; 1 e99ab52e9d2953cd transfer; 2 cb3055b85b774d17 pledge; 3 e3783b707bbc8947 unpledge; 4 55cfb1f8cd1d92e8 burn",
+          "seconds": 8.1,
+          "data": {
+            "payments": [
+              {
+                "payment": "Q pays D 1.5 RBT, a whole token and half of another (Q2 signs)",
+                "amount": 1.5,
+                "from": [
+                  "192.168.1.131:20500",
+                  "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu"
+                ],
+                "to": [
+                  "192.168.1.107:20300",
+                  "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim"
+                ],
+                "quorum": [
+                  "192.168.1.116:20800",
+                  "bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q"
+                ],
+                "accepted": false,
+                "transaction_id": null,
+                "refusal": "initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \"60001_181469\" not found in quorum tokens"
+              }
+            ],
+            "participant_logs": [
+              {
+                "payment": "Q pays D 1.5 RBT, a whole token and half of another (Q2 signs)",
+                "refusal": "initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \"60001_181469\" not found in quorum tokens",
+                "file": "/home/rubix/Desktop/rubix/rubix-lab/reports/logs/unpledged-node-logs_2026-11-18_16-35-53.txt",
+                "nodes": [
+                  {
+                    "role": "payer",
+                    "host": "192.168.1.131:20500",
+                    "did": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                    "from": "2026-11-18T16:35:57",
+                    "to": "2026-11-18T16:36:04",
+                    "lines": [
+                      "2026-11-18T16:35:58.263+0530 [INFO]  Main.Core: InitiateTransaction: Starting transaction: reqID=A4E75FD3-8E9C-4C70-A8F6-B2FC15E6F553 initiator=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu owner=bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim hasNFT=false hasSC=false",
+                      "2026-11-18T16:35:58.264+0530 [DEBUG] Main.Core: InitiateTransaction: DID setup complete: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:58.264+0530 [DEBUG] Main.Core: InitiateTransaction: Fetching quorum addresses",
+                      "2026-11-18T16:35:58.264+0530 [INFO]  Main.Core: InitiateTransaction: Quorums found: count=1 primaryQuorum=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:58.264+0530 [DEBUG] Main.Core: InitiateTransaction: Network mode: mode=testnet",
+                      "2026-11-18T16:35:58.264+0530 [DEBUG] Main.Core: InitiateTransaction: Registering deferred token cleanup",
+                      "2026-11-18T16:35:58.264+0530 [INFO]  Main.Core: InitiateTransaction: Building transaction info: maxRetries=3",
+                      "2026-11-18T16:35:58.265+0530 [DEBUG] Main.Core: InitiateTransaction: Attempting to build transaction info: attempt=1 maxRetries=3",
+                      "2026-11-18T16:35:58.265+0530 [DEBUG] Main.Core: Initating BuildTransactionInfoFromRequest",
+                      "2026-11-18T16:35:58.265+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Processing RBT tokens: amount=1.5",
+                      "2026-11-18T16:35:58.265+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Locking RBT tokens for split: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu amount=1.5",
+                      "2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: RBT tokens locked: count=2 did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Getting token denom array: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Denom map retrieved: denomCount=5",
+                      "2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Collecting RBT tokens: amount=1.5 lockedTokens=2",
+                      "2026-11-18T16:35:58.271+0530 [INFO]  Main.Core: CollectRBTTokens: Starting: transferAmount=1.5 ownedTokensCount=2",
+                      "2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: CollectRBTTokens: DID retrieved: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:58.271+0530 [INFO]  Main.Core: CollectRBTTokens: Balance check: totalBalance=2 transferAmount=1.5",
+                      "2026-11-18T16:35:58.271+0530 [INFO]  Main.Core: CollectRBTTokens: Denom arrays calculated: nonSplitDenomCount=1 remainingAmount=0.5",
+                      "2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: CollectRBTTokens: Processing non-split tokens: nonSplitDenomCount=1",
+                      "2026-11-18T16:35:58.271+0530 [INFO]  Main.Core: CollectRBTTokens: Non-split tokens collected: count=1",
+                      "2026-11-18T16:35:58.271+0530 [INFO]  Main.Core: CollectRBTTokens: Tokens added to transfer list (non-split): tokensForTransferCount=1",
+                      "2026-11-18T16:35:58.271+0530 [INFO]  Main.Core: CollectRBTTokens: Remaining amount requires token splitting: remainingAmount=0.5",
+                      "2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: CollectRBTTokens: Remaining available tokens: count=1",
+                      "2026-11-18T16:35:58.271+0530 [INFO]  Main.Core: CollectRBTTokens: Split planning complete: splitOpsCount=1",
+                      "2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: CollectRBTTokens: Performing split operation: index=0 tokenID=60001_18147",
+                      "2026-11-18T16:35:58.359+0530 [DEBUG] Main.Core: CollectRBTTokens: Split operation completed: partTokensCount=1 toKeepCount=2 toBurnCount=1",
+                      "2026-11-18T16:35:58.359+0530 [INFO]  Main.Core: CollectRBTTokens: All split operations completed: tokensForTransferCount=2 childRecordsCount=2",
+                      "2026-11-18T16:35:58.359+0530 [DEBUG] Main.Core: CollectRBTTokens: Creating genesis transaction: toKeepCount=2 toBurnCount=1",
+                      "2026-11-18T16:35:58.372+0530 [INFO]  Main.Core: CollectRBTTokens: Completed successfully: tokensForTransferCount=2 childRecordsCount=2 parentsToBurnCount=1",
+                      "2026-11-18T16:35:58.379+0530 [DEBUG] Main.Core: CallBackQuorumUnpledge: prevTxID not in unpledge_sequence_info \u2014 skip (not pledged by this quorum): prevTxID=e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37 did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:58.379+0530 [INFO]  Main.Core: BuildTransactionInfoFromRequest: RBT tokens collected: tokenCount=2 amount=1.5",
+                      "2026-11-18T16:35:58.379+0530 [INFO]  Main.Core: BuildTransactionInfoFromRequest: Completed successfully: totalAmount=1.5 rbtCount=2 ftCount=0 nftCount=0 scCount=0 committedTokensCount=0 network=testnet",
+                      "2026-11-18T16:35:58.379+0530 [INFO]  Main.Core: InitiateTransaction: Successfully built transaction info: attempt=1 transactionValue=1.5 hasRBT=true hasNFT=false hasSC=false hasCommittedTokens=false",
+                      "2026-11-18T16:35:58.379+0530 [DEBUG] Main.Core: InitiateTransaction: Opening peer connection to quorum: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:58.379+0530 [DEBUG] Main.Core: GetPeerDIDInfo: Resolving peer info: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:58.383+0530 [INFO]  Main.Core: PeerDetails added to DIDPeerTable: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu peerID=12D3KooWPDZQ9HudxTqEiRqVEwtuuio75HZJdNFWkTcBJgwr7xcE",
+                      "2026-11-18T16:35:58.385+0530 [DEBUG] Main.Core: InitiateTransaction: Peer connection established: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:58.385+0530 [INFO]  Main.Core: InitiateTransaction: Requesting pledge tokens from quorum: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q transactionValue=1.5",
+                      "2026-11-18T16:35:58.467+0530 [INFO]  Main.Core: InitiateTransaction: Received pledge tokens: tokenCount=2 quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:58.467+0530 [DEBUG] Main.Core: InitiateTransaction: Calculating transaction ID",
+                      "2026-11-18T16:35:58.467+0530 [INFO]  Main.Core: InitiateTransaction: Transaction ID created: transactionID=42d941fdc1d7f2e115d42cb815c3f0375211cba70456f0bd00be8fa72a4c7afe",
+                      "2026-11-18T16:35:58.467+0530 [DEBUG] Main.Core: InitiateTransaction: Signing transaction with initiator DID: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:58.467+0530 [DEBUG] Main.Core: CallBackQuorumUnpledge: prevTxID not in unpledge_sequence_info \u2014 skip (not pledged by this quorum): prevTxID=9650f5e4435c2abdfc712773c69bbbb373ecd93affb744bb8038b9e7533ee046 did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:58.468+0530 [DEBUG] Main.Core: InitiateTransaction: Transaction signed: signatureLength=96",
+                      "2026-11-18T16:35:58.468+0530 [INFO]  Main.Core: InitiateTransaction: Initiating consensus with quorum: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q transactionID=42d941fdc1d7f2e115d42cb815c3f0375211cba70456f0bd00be8fa72a4c7afe",
+                      "2026-11-18T16:35:58.470+0530 [INFO]  Main.Core: PeerDetails added to DIDPeerTable: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q peerID=12D3KooWAAjBM8bNUs7wphtoFfQkkZRq5apBXBvZoTFdkG5kKDNc",
+                      "2026-11-18T16:35:58.829+0530 [ERROR] Main.Core.PeerManager.12D3KooWAAjBM8bNUs7wphtoFfQkkZRq5apBXBvZoTFdkG5kKDNc: peer request failed: status=400 body=\"{\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \\\"60001_181469\\\" not found in quorum tokens\",\"status\":false}",
+                      "2026-11-18T16:35:58.829+0530 [ERROR] Main.Core: InitiateTransaction: Consensus request failed: err=\"peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \\\"60001_181469\\\" not found in quorum tokens\",\"status\":false}",
+                      "2026-11-18T16:35:58.833+0530 [WARN]  Main.Core: InitiateTransaction: Transaction failed, releasing locked tokens: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:58.839+0530 [INFO]  Main.Core: InitiateTransaction: released locked RBT tokens after failed transaction: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:58.841+0530 [INFO]  Main.Core: InitiateTransaction: released locked FTs after failed transaction: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:58.843+0530 [INFO]  Main.Core: InitiateTransaction: released locked NFT/SC tokens after failed transaction: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu referenceID=A4E75FD3-8E9C-4C70-A8F6-B2FC15E6F553 count=0"
+                    ]
+                  },
+                  {
+                    "role": "quorum",
+                    "host": "192.168.1.116:20800",
+                    "did": "bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                    "from": "2026-11-18T16:35:57",
+                    "to": "2026-11-18T16:36:04",
+                    "lines": [
+                      "2026-11-18T16:35:58.353+0530 [WARN]  Main.Core.wallet: CheckTxnsPresentInUnpledgeSequenceInfo: transaction tokens from incoming unpledge transaction do not match with transaction tokens in unpledge_sequence_info \u2014 skip (not the correct transaction to unpledge for): txID=e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37",
+                      "2026-11-18T16:35:58.357+0530 [DEBUG] Main.Core: CallBackQuorumUnpledge: prevTxID not in unpledge_sequence_info \u2014 skip (not pledged by this quorum): prevTxID=e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37 did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:58.359+0530 [DEBUG] Main.Core: Request for pledge tokens: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:58.366+0530 [INFO]  Main.Core: PeerDetails added to DIDPeerTable: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu peerID=12D3KooWPDZQ9HudxTqEiRqVEwtuuio75HZJdNFWkTcBJgwr7xcE",
+                      "2026-11-18T16:35:58.376+0530 [INFO]  Main.Core: ReqPledgeToken : Request received to pledge tokens for transaction: referenceId=A4E75FD3-8E9C-4C70-A8F6-B2FC15E6F553 transactionValue=1.5 networkMode=testnet",
+                      "2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: The transactionValue in ReqPledgeToken is : EXTRA_VALUE_AT_END=1.5",
+                      "2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: CollectRBTTokens: Starting: transferAmount=1.5 ownedTokensCount=2",
+                      "2026-11-18T16:35:58.390+0530 [DEBUG] Main.Core: CollectRBTTokens: DID retrieved: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: CollectRBTTokens: Balance check: totalBalance=2 transferAmount=1.5",
+                      "2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: CollectRBTTokens: Denom arrays calculated: nonSplitDenomCount=1 remainingAmount=0.5",
+                      "2026-11-18T16:35:58.390+0530 [DEBUG] Main.Core: CollectRBTTokens: Processing non-split tokens: nonSplitDenomCount=1",
+                      "2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: CollectRBTTokens: Non-split tokens collected: count=1",
+                      "2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: CollectRBTTokens: Tokens added to transfer list (non-split): tokensForTransferCount=1",
+                      "2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: CollectRBTTokens: Remaining amount requires token splitting: remainingAmount=0.5",
+                      "2026-11-18T16:35:58.390+0530 [DEBUG] Main.Core: CollectRBTTokens: Remaining available tokens: count=1",
+                      "2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: CollectRBTTokens: Split planning complete: splitOpsCount=1",
+                      "2026-11-18T16:35:58.390+0530 [DEBUG] Main.Core: CollectRBTTokens: Performing split operation: index=0 tokenID=60001_123958",
+                      "2026-11-18T16:35:58.430+0530 [DEBUG] Main.Core: CollectRBTTokens: Split operation completed: partTokensCount=1 toKeepCount=2 toBurnCount=1",
+                      "2026-11-18T16:35:58.430+0530 [INFO]  Main.Core: CollectRBTTokens: All split operations completed: tokensForTransferCount=2 childRecordsCount=2",
+                      "2026-11-18T16:35:58.430+0530 [DEBUG] Main.Core: CollectRBTTokens: Creating genesis transaction: toKeepCount=2 toBurnCount=1",
+                      "2026-11-18T16:35:58.432+0530 [INFO]  Main.Core: CollectRBTTokens: Completed successfully: tokensForTransferCount=2 childRecordsCount=2 parentsToBurnCount=1",
+                      "2026-11-18T16:35:58.438+0530 [INFO]  Main.Core: ReqPledgeToken: Returning pledge response: referenceId=A4E75FD3-8E9C-4C70-A8F6-B2FC15E6F553 tokenCount=2 pledgeTokenPrevTxIDs=\"map[60001_123957:9650f5e4435c2abdfc712773c69bbbb373ecd93affb744bb8038b9e7533ee046 60001_123958_1:87ed5697052452c8e64c52debfa7fa281cfd26576ee0b172ca6a46e741511216]\"",
+                      "2026-11-18T16:35:58.438+0530 [INFO]  Main.Core: requestPledgeTokenHandler: released non-selected locked tokens: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q selectedCount=2",
+                      "2026-11-18T16:35:58.439+0530 [DEBUG] Main.Core: CallBackQuorumUnpledge: prevTxID not in unpledge_sequence_info \u2014 skip (not pledged by this quorum): prevTxID=9650f5e4435c2abdfc712773c69bbbb373ecd93affb744bb8038b9e7533ee046 did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:58.440+0530 [INFO]  Main.Core: initiateConsensusHandler: Request received: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:58.440+0530 [INFO]  Main.Core: initiateConsensusHandler: Quorum DID crypto loaded: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q",
+                      "2026-11-18T16:35:58.441+0530 [INFO]  Main.Core: Consensus request parsed successfully: request=\"{A4E75FD3-8E9C-4C70-A8F6-B2FC15E6F553 0xc0015fc300 MEUCICplL6QKFMqFgOFK1iS90wEp55qPcbkyCQR/b8GhiajAAiEAieHaAdC18dBhVPEjX+1KiNuuDQ1ns9CURpNjtjxTG9U= false}\"",
+                      "2026-11-18T16:35:58.441+0530 [INFO]  Main.Core: PeerDetails added to DIDPeerTable: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q peerID=12D3KooWAAjBM8bNUs7wphtoFfQkkZRq5apBXBvZoTFdkG5kKDNc",
+                      "2026-11-18T16:35:58.442+0530 [DEBUG] Main.Core: TokenChainIntigrityCheck: token not found locally, marking for sync: tokenID=60001_18147_1 label=rbt",
+                      "2026-11-18T16:35:58.442+0530 [DEBUG] Main.Core: SyncTransactionChainsFromPeer: Starting sync: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu tokenIDs=[60001_18147_1] tokenCount=1 excludeTxIDs=[42d941fdc1d7f2e115d42cb815c3f0375211cba70456f0bd00be8fa72a4c7afe] prevTxIDs=map[60001_18147_1:55cfb1f8cd1d92e8086efda01fab7442cdbe74e15b6af7ac21dd192b5fecc3f8] isFullnode=false",
+                      "2026-11-18T16:35:58.442+0530 [DEBUG] Main.Core: GetPeerDIDInfo: Resolving peer info: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:58.444+0530 [DEBUG] Main.Core: SyncTransactionChainsFromPeer: Peer connection established, sending sync request: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                      "2026-11-18T16:35:58.445+0530 [DEBUG] Main.Core: SyncTransactionChainsFromPeer: Received response from peer: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu tokenCount=1 txCountByToken=map[60001_18147_1:1] message=ok",
+                      "2026-11-18T16:35:58.445+0530 [INFO]  Main.Core: SyncTransactionChainsFromPeer: Applying chain for token: tokenID=60001_18147_1 txCount=1",
+                      "2026-11-18T16:35:58.465+0530 [INFO]  Main.Core: applyTokenChainFromSync: applied chain entries: tokenID=60001_18147_1 count=1 startPos=0",
+                      "2026-11-18T16:35:58.465+0530 [INFO]  Main.Core: SyncTransactionChainsFromPeer: Chain applied successfully: tokenID=60001_18147_1 txCount=1",
+                      "2026-11-18T16:35:58.465+0530 [INFO]  Main.Core: SyncTransactionChainsFromPeer: Sync completed: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu tokenCount=1",
+                      "2026-11-18T16:35:58.466+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: genesis not a resolvable split (skipping): genesis=e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37 children=[60001_181469] resolveErr=<nil> committedTokens=0",
+                      "2026-11-18T16:35:58.466+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: resolved split genesis for transferred children: genesis=55cfb1f8cd1d92e8086efda01fab7442cdbe74e15b6af7ac21dd192b5fecc3f8 children=[60001_18147_1] committedTokenCount=1",
+                      "2026-11-18T16:35:58.466+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: checking split-genesis ancestors: ancestorCount=1 ancestorGenesis=map[60001_18147:55cfb1f8cd1d92e8086efda01fab7442cdbe74e15b6af7ac21dd192b5fecc3f8]",
+                      "2026-11-18T16:35:58.466+0530 [DEBUG] Main.Core: getParentBurnTxID: no local chain for token (unconfirmed): tokenID=60001_18147 err=\"GetTokenChainByTokenID: no token chain found for token 60001_18147\"",
+                      "2026-11-18T16:35:58.466+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: ancestor not burnt in this view (unconfirmed): tier=local ancestor=60001_18147 expectedGenesis=55cfb1f8cd1d92e8086efda01fab7442cdbe74e15b6af7ac21dd192b5fecc3f8",
+                      "2026-11-18T16:35:58.466+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: tier-1 (local) complete: confirmedLocally=0 unconfirmed=[60001_18147]",
+                      "2026-11-18T16:35:58.466+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: tier-2 syncing unconfirmed ancestors from authoritative fullnode: tokens=[60001_18147]",
+                      "2026-11-18T16:35:58.784+0530 [DEBUG] Main.Core.PeerManager: 12D3KooWC8riaDMwyTuujc3ooxbPqvn94596LEiwuBMDAcS4XnnG",
+                      "2026-11-18T16:35:58.787+0530 [ERROR] Main.Core.PeerManager: failed to connect peer: BootStrap=12D3KooWC8riaDMwyTuujc3ooxbPqvn94596LEiwuBMDAcS4XnnG err=\"swarm/connect: connect 12D3KooWAjzTLUcob756LeH1zG3jQ98Fwm7UhWPyJuZy71yPXjym failure: failed to find peers: routing: not found\"",
+                      "2026-11-18T16:35:58.787+0530 [DEBUG] Main.Core.PeerManager: 12D3KooWKbgAwSJoach9qKAmrYfgShAdUnynWmQgRoETYo6z7y8U",
+                      "2026-11-18T16:35:58.790+0530 [ERROR] Main.Core.PeerManager: failed to connect peer: BootStrap=12D3KooWKbgAwSJoach9qKAmrYfgShAdUnynWmQgRoETYo6z7y8U err=\"swarm/connect: connect 12D3KooWAjzTLUcob756LeH1zG3jQ98Fwm7UhWPyJuZy71yPXjym failure: failed to find peers: routing: not found\"",
+                      "2026-11-18T16:35:58.790+0530 [DEBUG] Main.Core.PeerManager: 12D3KooWEoSvuU1ZaDutJU8pRevVoMaU6xD1eajXs9xvnZcS197p",
+                      "2026-11-18T16:35:58.794+0530 [ERROR] Main.Core.PeerManager: failed to connect peer: BootStrap=12D3KooWEoSvuU1ZaDutJU8pRevVoMaU6xD1eajXs9xvnZcS197p err=\"swarm/connect: connect 12D3KooWAjzTLUcob756LeH1zG3jQ98Fwm7UhWPyJuZy71yPXjym failure: failed to find peers: routing: not found\"",
+                      "2026-11-18T16:35:58.794+0530 [DEBUG] Main.Core.PeerManager: 12D3KooWRfx8KEpxx7hyFyJuUpjEixG7PAkCvawRaknWNEvorrbN",
+                      "2026-11-18T16:35:58.798+0530 [ERROR] Main.Core.PeerManager: failed to connect peer: BootStrap=12D3KooWRfx8KEpxx7hyFyJuUpjEixG7PAkCvawRaknWNEvorrbN err=\"swarm/connect: connect 12D3KooWAjzTLUcob756LeH1zG3jQ98Fwm7UhWPyJuZy71yPXjym failure: failed to find peers: routing: not found\"",
+                      "2026-11-18T16:35:58.798+0530 [ERROR] Main.Core.PeerManager: Failed to connect swarm peer: peerID=12D3KooWAjzTLUcob756LeH1zG3jQ98Fwm7UhWPyJuZy71yPXjym",
+                      "2026-11-18T16:35:58.798+0530 [WARN]  Main.Core: ValidateSplitParentsAgainstFullnode: authoritative fullnode sync failed; ACCEPTING (cannot verify): tokens=[60001_18147] err=\"syncTokensFromFullnode: connect to fullnode 12D3KooWAjzTLUcob756LeH1zG3jQ98Fwm7UhWPyJuZy71yPXjym: failed to connect swarm peer, peerID 12D3KooWAjzTLUcob756LeH1zG3jQ98Fwm7UhWPyJuZy71yPXjym\"",
+                      "2026-11-18T16:35:58.799+0530 [ERROR] Main.Core: initiateConsensusHandler: transaction info validation failed: err=\"ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \"60001_181469\" not found in quorum tokens\"",
+                      "2026-11-18T16:35:58.799+0530 [INFO]  Main.Core: initiateConsensusHandler: released locked tokens on abort (pledge not committed): did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q referenceID=A4E75FD3-8E9C-4C70-A8F6-B2FC15E6F553"
+                    ]
+                  },
+                  {
+                    "role": "receiver",
+                    "host": "192.168.1.107:20300",
+                    "did": "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim",
+                    "from": "2026-11-18T16:35:58",
+                    "to": "2026-11-18T16:36:05",
+                    "lines": [
+                      "2026-11-18T16:35:58.383+0530 [DEBUG] Main.Core: CallBackQuorumUnpledge: prevTxID not in unpledge_sequence_info \u2014 skip (not pledged by this quorum): prevTxID=e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37 did=bafybmigm7kpfhxmawhg5nlct7isergezcm54d2vdzawtm2hbfmmjppinwe",
+                      "2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: PeerDetails added to DIDPeerTable: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu peerID=12D3KooWPDZQ9HudxTqEiRqVEwtuuio75HZJdNFWkTcBJgwr7xcE",
+                      "2026-11-18T16:35:58.464+0530 [DEBUG] Main.Core: CallBackQuorumUnpledge: prevTxID not in unpledge_sequence_info \u2014 skip (not pledged by this quorum): prevTxID=9650f5e4435c2abdfc712773c69bbbb373ecd93affb744bb8038b9e7533ee046 did=bafybmigm7kpfhxmawhg5nlct7isergezcm54d2vdzawtm2hbfmmjppinwe",
+                      "2026-11-18T16:35:58.467+0530 [INFO]  Main.Core: PeerDetails added to DIDPeerTable: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q peerID=12D3KooWAAjBM8bNUs7wphtoFfQkkZRq5apBXBvZoTFdkG5kKDNc"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "holdings": {
+              "after Q pays D 1.5 RBT, a whole token and half of another (Q2 signs)": {
+                "participants": {
+                  "Q's tokens": {
+                    "node": "192.168.1.131:20500",
+                    "did": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                    "holds": [
+                      [
+                        "60001_181469",
+                        1.0,
+                        "Free"
+                      ],
+                      [
+                        "60001_18147",
+                        1.0,
+                        "Burnt"
+                      ]
+                    ]
+                  },
+                  "Q": {
+                    "node": "192.168.1.131:20500",
+                    "did": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                    "holds": [
+                      [
+                        "60001_181469",
+                        1.0,
+                        "Free"
+                      ],
+                      [
+                        "60001_18147_1",
+                        0.5,
+                        "Free"
+                      ],
+                      [
+                        "60001_18147_2",
+                        0.5,
+                        "Free"
+                      ]
+                    ]
+                  },
+                  "D": {
+                    "node": "192.168.1.107:20300",
+                    "did": "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim",
+                    "holds": []
+                  }
+                },
+                "chains_on_Q": {
+                  "60001_181469": [
+                    [
+                      0,
+                      "f60ed30feea7c6456ebf6ea12fa45e88a93ed3baeba3588fd4878fad9147877a",
+                      "mint"
+                    ],
+                    [
+                      1,
+                      "e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187",
+                      "transfer"
+                    ],
+                    [
+                      2,
+                      "cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52",
+                      "pledge"
+                    ],
+                    [
+                      3,
+                      "e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37",
+                      "unpledge"
+                    ]
+                  ],
+                  "60001_18147": [
+                    [
+                      0,
+                      "bc7be95a68a0bb965111ac0905589eaa4132d71679eab262caa8a5fa09419f0f",
+                      "mint"
+                    ],
+                    [
+                      1,
+                      "e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187",
+                      "transfer"
+                    ],
+                    [
+                      2,
+                      "cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52",
+                      "pledge"
+                    ],
+                    [
+                      3,
+                      "e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37",
+                      "unpledge"
+                    ],
+                    [
+                      4,
+                      "55cfb1f8cd1d92e8086efda01fab7442cdbe74e15b6af7ac21dd192b5fecc3f8",
+                      "burn"
+                    ]
+                  ]
+                }
+              }
+            }
+          },
+          "ops": [
+            {
+              "ok": false,
+              "reason": "initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \"60001_181469\" not found in quorum tokens",
+              "secs": 0.59,
+              "txid": null,
+              "to": "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim",
+              "aside": false,
+              "kind": "stated"
+            }
+          ],
+          "checks": [],
+          "machines": {
+            "192.168.1.107": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 9.2,
+              "iowait_peak": 0.2,
+              "mem_avail_min_pct": 72.4,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": 415045,
+              "load_peak": 10.73,
+              "rss_mb": {
+                "node": 532,
+                "ipfs": 1708,
+                "postgres": 2385
+              },
+              "ntp": "yes"
+            },
+            "192.168.1.116": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 12.4,
+              "iowait_peak": 0.2,
+              "mem_avail_min_pct": 55.6,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": 434250,
+              "load_peak": 4.74,
+              "rss_mb": {
+                "node": 422,
+                "ipfs": 1669,
+                "postgres": 2181
+              },
+              "ntp": "yes"
+            },
+            "192.168.1.131": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 8.6,
+              "iowait_peak": 0.3,
+              "mem_avail_min_pct": 55.3,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": 425430,
+              "load_peak": 2.89,
+              "rss_mb": {
+                "node": 484,
+                "ipfs": 1670,
+                "postgres": 1616
+              },
+              "ntp": "yes"
+            },
+            "controller": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 7.7,
+              "iowait_peak": 0.1,
+              "mem_avail_min_pct": 55.1,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": null,
+              "load_peak": 2.49,
+              "rss_mb": {
+                "node": 0,
+                "ipfs": 0,
+                "postgres": 0
+              },
+              "ntp": ""
+            }
+          }
+        },
+        {
+          "wrong": [],
+          "damage": [],
+          "hardware": [],
+          "known": {},
+          "recovered": null,
+          "undelivered": [],
+          "refusals": {
+            "stated": 0,
+            "unclear": 0,
+            "late": 0
+          },
+          "id": "S6",
+          "title": "Q pays D 0.5 RBT (half a token), Q2 signs",
+          "expect": "accepted and credited to D",
+          "outcome": "PASS",
+          "summary": "1/1 accepted in p50 0.2s p95 0.2s max 0.2s; busiest machine .116 at 18% CPU; Q pays D 0.5 RBT, half a token (Q2 signs): 0.5 RBT, accepted, transaction f81d4a290575fe039aaca50d56e84e00139aaea6c4d735d159dcd605959d193f; after Q pays D 0.5 RBT, half a token (Q2 signs) - Q's tokens (bafybmibcnosbh6t on .131:20500): 60001_181469 1.0 Burnt, 60001_18147 1.0 Burnt; after Q pays D 0.5 RBT, half a token (Q2 signs) - Q (bafybmibcnosbh6t on .131:20500): 60001_181469_2 0.5 Free, 60001_18147_1 0.5 Free, 60001_18147_2 0.5 Free; after Q pays D 0.5 RBT, half a token (Q2 signs) - D (bafybmia4zxjmust on .107:20300): nothing; after Q pays D 0.5 RBT, half a token (Q2 signs) - 60001_181469's chain on Q's node ends: 0 f60ed30feea7c645 mint; 1 e99ab52e9d2953cd transfer; 2 cb3055b85b774d17 pledge; 3 e3783b707bbc8947 unpledge; 4 fc3380bca3b026de burn; after Q pays D 0.5 RBT, half a token (Q2 signs) - 60001_18147's chain on Q's node ends: 0 bc7be95a68a0bb96 mint; 1 e99ab52e9d2953cd transfer; 2 cb3055b85b774d17 pledge; 3 e3783b707bbc8947 unpledge; 4 55cfb1f8cd1d92e8 burn",
+          "seconds": 1.1,
+          "data": {
+            "payments": [
+              {
+                "payment": "Q pays D 0.5 RBT, half a token (Q2 signs)",
+                "amount": 0.5,
+                "from": [
+                  "192.168.1.131:20500",
+                  "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu"
+                ],
+                "to": [
+                  "192.168.1.107:20300",
+                  "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim"
+                ],
+                "quorum": [
+                  "192.168.1.116:20800",
+                  "bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q"
+                ],
+                "accepted": true,
+                "transaction_id": "f81d4a290575fe039aaca50d56e84e00139aaea6c4d735d159dcd605959d193f",
+                "refusal": ""
+              }
+            ],
+            "holdings": {
+              "after Q pays D 0.5 RBT, half a token (Q2 signs)": {
+                "participants": {
+                  "Q's tokens": {
+                    "node": "192.168.1.131:20500",
+                    "did": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                    "holds": [
+                      [
+                        "60001_181469",
+                        1.0,
+                        "Burnt"
+                      ],
+                      [
+                        "60001_18147",
+                        1.0,
+                        "Burnt"
+                      ]
+                    ]
+                  },
+                  "Q": {
+                    "node": "192.168.1.131:20500",
+                    "did": "bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu",
+                    "holds": [
+                      [
+                        "60001_181469_2",
+                        0.5,
+                        "Free"
+                      ],
+                      [
+                        "60001_18147_1",
+                        0.5,
+                        "Free"
+                      ],
+                      [
+                        "60001_18147_2",
+                        0.5,
+                        "Free"
+                      ]
+                    ]
+                  },
+                  "D": {
+                    "node": "192.168.1.107:20300",
+                    "did": "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim",
+                    "holds": []
+                  }
+                },
+                "chains_on_Q": {
+                  "60001_181469": [
+                    [
+                      0,
+                      "f60ed30feea7c6456ebf6ea12fa45e88a93ed3baeba3588fd4878fad9147877a",
+                      "mint"
+                    ],
+                    [
+                      1,
+                      "e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187",
+                      "transfer"
+                    ],
+                    [
+                      2,
+                      "cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52",
+                      "pledge"
+                    ],
+                    [
+                      3,
+                      "e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37",
+                      "unpledge"
+                    ],
+                    [
+                      4,
+                      "fc3380bca3b026deca20aba4b7344824cd1ba0aeca2e93af16bfe873009757fd",
+                      "burn"
+                    ]
+                  ],
+                  "60001_18147": [
+                    [
+                      0,
+                      "bc7be95a68a0bb965111ac0905589eaa4132d71679eab262caa8a5fa09419f0f",
+                      "mint"
+                    ],
+                    [
+                      1,
+                      "e99ab52e9d2953cdbb0f25d86dcdf37b61beb6ca60b730d61d6d72322c8bd187",
+                      "transfer"
+                    ],
+                    [
+                      2,
+                      "cb3055b85b774d17a1221f84aa2824173ab0ddecfcebb79736b4729f7bb36c52",
+                      "pledge"
+                    ],
+                    [
+                      3,
+                      "e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37",
+                      "unpledge"
+                    ],
+                    [
+                      4,
+                      "55cfb1f8cd1d92e8086efda01fab7442cdbe74e15b6af7ac21dd192b5fecc3f8",
+                      "burn"
+                    ]
+                  ]
+                }
+              }
+            }
+          },
+          "ops": [
+            {
+              "ok": true,
+              "reason": "",
+              "secs": 0.25,
+              "txid": "f81d4a290575fe039aaca50d56e84e00139aaea6c4d735d159dcd605959d193f",
+              "to": "bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim",
+              "aside": false,
+              "kind": null
+            }
+          ],
+          "checks": [],
+          "machines": {
+            "192.168.1.107": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 14.8,
+              "iowait_peak": 0.4,
+              "mem_avail_min_pct": 72.3,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": 415045,
+              "load_peak": 10.73,
+              "rss_mb": {
+                "node": 533,
+                "ipfs": 1703,
+                "postgres": 2323
+              },
+              "ntp": "yes"
+            },
+            "192.168.1.116": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 17.5,
+              "iowait_peak": 0.3,
+              "mem_avail_min_pct": 56.8,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": 434250,
+              "load_peak": 4.09,
+              "rss_mb": {
+                "node": 424,
+                "ipfs": 1668,
+                "postgres": 1587
+              },
+              "ntp": "yes"
+            },
+            "192.168.1.131": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 14.9,
+              "iowait_peak": 0.6,
+              "mem_avail_min_pct": 55.1,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": 425430,
+              "load_peak": 2.52,
+              "rss_mb": {
+                "node": 486,
+                "ipfs": 1668,
+                "postgres": 1560
+              },
+              "ntp": "yes"
+            },
+            "controller": {
+              "ceilings": [],
+              "restarted": [],
+              "deafened": [],
+              "deaf_before": [],
+              "cpu_peak": 8.2,
+              "iowait_peak": 0.1,
+              "mem_avail_min_pct": 55.2,
+              "swap_growth_mb": 0.0,
+              "disk_free_min_mb": null,
+              "load_peak": 2.02,
+              "rss_mb": {
+                "node": 0,
+                "ipfs": 0,
+                "postgres": 0
+              },
+              "ntp": ""
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "case_readings": []
+}

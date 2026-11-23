@@ -71,13 +71,15 @@ def _chain_tail(host, token, n=5):
 def _rows(e, tokens=None):
     """[(token, value, status)] - every RBT token the DID can pay or pledge with
     or has in play (Free, Locked, Pledged; not what it burnt for FTs or
-    committed to a contract, which never moves), or only `tokens`, in any status."""
+    committed to a contract, which never moves), or only `tokens` and the parts
+    split from them (60001_5 -> 60001_5_1), in any status."""
     try:
         rows = db.token_rows(e["host"], e["did"])
     except Exception:
         return None
     return [(t, round(v, 3), db.STATUS_NAME.get(s, s)) for t, v, s, _p in rows
-            if (tokens is None and s in kit_mod.LIVE) or (tokens and t in tokens)]
+            if (tokens is None and s in kit_mod.LIVE)
+            or (tokens and any(t == x or t.startswith(x + "_") for x in tokens))]
 
 
 def holdings(st, label, parts, follow, q, q_tokens):

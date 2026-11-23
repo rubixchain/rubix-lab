@@ -1,0 +1,203 @@
+====================================================================================================
+UNPLEDGED-WHOLE-TOKEN - Q pays D 1.0 RBT, one whole token (Q2 signs) - 1.0 RBT bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu -> bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim through quorum bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q - refused: initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID "60001_181469" not found in quorum tokens
+----------------------------------------------------------------------------------------------------
+payer - node 192.168.1.131:20500 - DID bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu - log from 2026-11-18T16:35:46 to 2026-11-18T16:35:51 (43 lines)
+2026-11-18T16:35:46.635+0530 [INFO]  Main.Core: InitiateTransaction: Starting transaction: reqID=0E8B2ECB-D592-44FC-A5EB-AD917D922C6C initiator=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu owner=bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim hasNFT=false hasSC=false
+2026-11-18T16:35:46.635+0530 [DEBUG] Main.Core: InitiateTransaction: DID setup complete: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:46.635+0530 [DEBUG] Main.Core: InitiateTransaction: Fetching quorum addresses
+2026-11-18T16:35:46.636+0530 [INFO]  Main.Core: InitiateTransaction: Quorums found: count=1 primaryQuorum=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:46.636+0530 [DEBUG] Main.Core: InitiateTransaction: Network mode: mode=testnet
+2026-11-18T16:35:46.636+0530 [DEBUG] Main.Core: InitiateTransaction: Registering deferred token cleanup
+2026-11-18T16:35:46.636+0530 [INFO]  Main.Core: InitiateTransaction: Building transaction info: maxRetries=3
+2026-11-18T16:35:46.636+0530 [DEBUG] Main.Core: InitiateTransaction: Attempting to build transaction info: attempt=1 maxRetries=3
+2026-11-18T16:35:46.636+0530 [DEBUG] Main.Core: Initating BuildTransactionInfoFromRequest
+2026-11-18T16:35:46.636+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Processing RBT tokens: amount=1
+2026-11-18T16:35:46.636+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Locking RBT tokens for split: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu amount=1
+2026-11-18T16:35:46.644+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: RBT tokens locked: count=1 did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:46.644+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Getting token denom array: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:46.644+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Denom map retrieved: denomCount=5
+2026-11-18T16:35:46.644+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Collecting RBT tokens: amount=1 lockedTokens=1
+2026-11-18T16:35:46.644+0530 [INFO]  Main.Core: CollectRBTTokens: Starting: transferAmount=1 ownedTokensCount=1
+2026-11-18T16:35:46.644+0530 [DEBUG] Main.Core: CollectRBTTokens: DID retrieved: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:46.644+0530 [INFO]  Main.Core: CollectRBTTokens: Balance check: totalBalance=1 transferAmount=1
+2026-11-18T16:35:46.644+0530 [INFO]  Main.Core: CollectRBTTokens: Denom arrays calculated: nonSplitDenomCount=1 remainingAmount=0
+2026-11-18T16:35:46.644+0530 [DEBUG] Main.Core: CollectRBTTokens: Processing non-split tokens: nonSplitDenomCount=1
+2026-11-18T16:35:46.644+0530 [INFO]  Main.Core: CollectRBTTokens: Non-split tokens collected: count=1
+2026-11-18T16:35:46.644+0530 [INFO]  Main.Core: CollectRBTTokens: Tokens added to transfer list (non-split): tokensForTransferCount=1
+2026-11-18T16:35:46.644+0530 [DEBUG] Main.Core: CollectRBTTokens: Creating genesis transaction: toKeepCount=0 toBurnCount=0
+2026-11-18T16:35:46.656+0530 [INFO]  Main.Core: CollectRBTTokens: Completed successfully: tokensForTransferCount=1 childRecordsCount=0 parentsToBurnCount=0
+2026-11-18T16:35:46.656+0530 [INFO]  Main.Core: BuildTransactionInfoFromRequest: RBT tokens collected: tokenCount=1 amount=1
+2026-11-18T16:35:46.656+0530 [INFO]  Main.Core: BuildTransactionInfoFromRequest: Completed successfully: totalAmount=1 rbtCount=1 ftCount=0 nftCount=0 scCount=0 committedTokensCount=0 network=testnet
+2026-11-18T16:35:46.656+0530 [INFO]  Main.Core: InitiateTransaction: Successfully built transaction info: attempt=1 transactionValue=1 hasRBT=true hasNFT=false hasSC=false hasCommittedTokens=false
+2026-11-18T16:35:46.656+0530 [DEBUG] Main.Core: InitiateTransaction: Opening peer connection to quorum: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:46.656+0530 [DEBUG] Main.Core: GetPeerDIDInfo: Resolving peer info: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:46.661+0530 [DEBUG] Main.Core: InitiateTransaction: Peer connection established: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:46.661+0530 [INFO]  Main.Core: InitiateTransaction: Requesting pledge tokens from quorum: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q transactionValue=1
+2026-11-18T16:35:46.672+0530 [INFO]  Main.Core: InitiateTransaction: Received pledge tokens: tokenCount=1 quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:46.672+0530 [DEBUG] Main.Core: InitiateTransaction: Calculating transaction ID
+2026-11-18T16:35:46.672+0530 [INFO]  Main.Core: InitiateTransaction: Transaction ID created: transactionID=69d731066bc4b6921286a8ad6b4663637eadd8b33a94a103737735bc1986bce9
+2026-11-18T16:35:46.672+0530 [DEBUG] Main.Core: InitiateTransaction: Signing transaction with initiator DID: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:46.672+0530 [DEBUG] Main.Core: InitiateTransaction: Transaction signed: signatureLength=96
+2026-11-18T16:35:46.672+0530 [INFO]  Main.Core: InitiateTransaction: Initiating consensus with quorum: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q transactionID=69d731066bc4b6921286a8ad6b4663637eadd8b33a94a103737735bc1986bce9
+2026-11-18T16:35:46.691+0530 [ERROR] Main.Core.PeerManager.12D3KooWAAjBM8bNUs7wphtoFfQkkZRq5apBXBvZoTFdkG5kKDNc: peer request failed: status=400 body="{"referenceId":"","quorumSignature":"","message":"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \"60001_181469\" not found in quorum tokens","status":false}
+2026-11-18T16:35:46.691+0530 [ERROR] Main.Core: InitiateTransaction: Consensus request failed: err="peer request failed: status=400 body={"referenceId":"","quorumSignature":"","message":"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \"60001_181469\" not found in quorum tokens","status":false}
+2026-11-18T16:35:46.692+0530 [WARN]  Main.Core: InitiateTransaction: Transaction failed, releasing locked tokens: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:46.695+0530 [INFO]  Main.Core: InitiateTransaction: released locked RBT tokens after failed transaction: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:46.695+0530 [INFO]  Main.Core: InitiateTransaction: released locked FTs after failed transaction: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:46.696+0530 [INFO]  Main.Core: InitiateTransaction: released locked NFT/SC tokens after failed transaction: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu referenceID=0E8B2ECB-D592-44FC-A5EB-AD917D922C6C count=0
+----------------------------------------------------------------------------------------------------
+quorum - node 192.168.1.116:20800 - DID bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q - log from 2026-11-18T16:35:46 to 2026-11-18T16:35:52 (30 lines)
+2026-11-18T16:35:46.634+0530 [DEBUG] Main.Core: Request for pledge tokens: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:46.636+0530 [INFO]  Main.Core: ReqPledgeToken : Request received to pledge tokens for transaction: referenceId=0E8B2ECB-D592-44FC-A5EB-AD917D922C6C transactionValue=1 networkMode=testnet
+2026-11-18T16:35:46.642+0530 [INFO]  Main.Core: The transactionValue in ReqPledgeToken is : EXTRA_VALUE_AT_END=1
+2026-11-18T16:35:46.643+0530 [INFO]  Main.Core: CollectRBTTokens: Starting: transferAmount=1 ownedTokensCount=1
+2026-11-18T16:35:46.643+0530 [DEBUG] Main.Core: CollectRBTTokens: DID retrieved: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:46.643+0530 [INFO]  Main.Core: CollectRBTTokens: Balance check: totalBalance=1 transferAmount=1
+2026-11-18T16:35:46.643+0530 [INFO]  Main.Core: CollectRBTTokens: Denom arrays calculated: nonSplitDenomCount=1 remainingAmount=0
+2026-11-18T16:35:46.643+0530 [DEBUG] Main.Core: CollectRBTTokens: Processing non-split tokens: nonSplitDenomCount=1
+2026-11-18T16:35:46.643+0530 [INFO]  Main.Core: CollectRBTTokens: Non-split tokens collected: count=1
+2026-11-18T16:35:46.643+0530 [INFO]  Main.Core: CollectRBTTokens: Tokens added to transfer list (non-split): tokensForTransferCount=1
+2026-11-18T16:35:46.643+0530 [DEBUG] Main.Core: CollectRBTTokens: Creating genesis transaction: toKeepCount=0 toBurnCount=0
+2026-11-18T16:35:46.643+0530 [INFO]  Main.Core: CollectRBTTokens: Completed successfully: tokensForTransferCount=1 childRecordsCount=0 parentsToBurnCount=0
+2026-11-18T16:35:46.643+0530 [INFO]  Main.Core: ReqPledgeToken: Returning pledge response: referenceId=0E8B2ECB-D592-44FC-A5EB-AD917D922C6C tokenCount=1 pledgeTokenPrevTxIDs=map[60001_123957:9650f5e4435c2abdfc712773c69bbbb373ecd93affb744bb8038b9e7533ee046]
+2026-11-18T16:35:46.644+0530 [INFO]  Main.Core: requestPledgeTokenHandler: released non-selected locked tokens: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q selectedCount=1
+2026-11-18T16:35:46.645+0530 [INFO]  Main.Core: initiateConsensusHandler: Request received: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:46.645+0530 [INFO]  Main.Core: initiateConsensusHandler: Quorum DID crypto loaded: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:46.645+0530 [INFO]  Main.Core: Consensus request parsed successfully: request="{0E8B2ECB-D592-44FC-A5EB-AD917D922C6C 0xc0014ca880 MEQCIBV7M8pTciIJPSUCrj3ecjqzEbzGoWQXdGydZxJX6A11AiAa9H58OGAycITI+AyIct5yLKwmZPeW45d/jvf/d8spsQ== false}"
+2026-11-18T16:35:46.645+0530 [DEBUG] Main.Core: TokenChainIntigrityCheck: token not found locally, marking for sync: tokenID=60001_181469 label=rbt
+2026-11-18T16:35:46.645+0530 [DEBUG] Main.Core: SyncTransactionChainsFromPeer: Starting sync: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu tokenIDs=[60001_181469] tokenCount=1 excludeTxIDs=[69d731066bc4b6921286a8ad6b4663637eadd8b33a94a103737735bc1986bce9] prevTxIDs=map[60001_181469:e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37] isFullnode=false
+2026-11-18T16:35:46.645+0530 [DEBUG] Main.Core: GetPeerDIDInfo: Resolving peer info: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:46.647+0530 [DEBUG] Main.Core: SyncTransactionChainsFromPeer: Peer connection established, sending sync request: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:46.653+0530 [DEBUG] Main.Core: SyncTransactionChainsFromPeer: Received response from peer: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu tokenCount=1 txCountByToken=map[60001_181469:4] message=ok
+2026-11-18T16:35:46.653+0530 [INFO]  Main.Core: SyncTransactionChainsFromPeer: Applying chain for token: tokenID=60001_181469 txCount=4
+2026-11-18T16:35:46.661+0530 [INFO]  Main.Core: applyTokenChainFromSync: applied chain entries: tokenID=60001_181469 count=4 startPos=0
+2026-11-18T16:35:46.661+0530 [INFO]  Main.Core: SyncTransactionChainsFromPeer: Chain applied successfully: tokenID=60001_181469 txCount=4
+2026-11-18T16:35:46.661+0530 [INFO]  Main.Core: SyncTransactionChainsFromPeer: Sync completed: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu tokenCount=1
+2026-11-18T16:35:46.662+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: genesis not a resolvable split (skipping): genesis=e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37 children=[60001_181469] resolveErr=<nil> committedTokens=0
+2026-11-18T16:35:46.662+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: no split-genesis ancestors to check; nothing to do
+2026-11-18T16:35:46.662+0530 [ERROR] Main.Core: initiateConsensusHandler: transaction info validation failed: err="ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID "60001_181469" not found in quorum tokens"
+2026-11-18T16:35:46.663+0530 [INFO]  Main.Core: initiateConsensusHandler: released locked tokens on abort (pledge not committed): did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q referenceID=0E8B2ECB-D592-44FC-A5EB-AD917D922C6C
+----------------------------------------------------------------------------------------------------
+receiver - node 192.168.1.107:20300 - DID bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim - log from 2026-11-18T16:35:46 to 2026-11-18T16:35:52 (0 lines)
+
+====================================================================================================
+UNPLEDGED-WHOLE-TOKEN - Q pays D 1.5 RBT, a whole token and half of another (Q2 signs) - 1.5 RBT bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu -> bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim through quorum bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q - refused: initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID "60001_181469" not found in quorum tokens
+----------------------------------------------------------------------------------------------------
+payer - node 192.168.1.131:20500 - DID bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu - log from 2026-11-18T16:35:57 to 2026-11-18T16:36:04 (53 lines)
+2026-11-18T16:35:58.263+0530 [INFO]  Main.Core: InitiateTransaction: Starting transaction: reqID=A4E75FD3-8E9C-4C70-A8F6-B2FC15E6F553 initiator=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu owner=bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim hasNFT=false hasSC=false
+2026-11-18T16:35:58.264+0530 [DEBUG] Main.Core: InitiateTransaction: DID setup complete: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:58.264+0530 [DEBUG] Main.Core: InitiateTransaction: Fetching quorum addresses
+2026-11-18T16:35:58.264+0530 [INFO]  Main.Core: InitiateTransaction: Quorums found: count=1 primaryQuorum=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:58.264+0530 [DEBUG] Main.Core: InitiateTransaction: Network mode: mode=testnet
+2026-11-18T16:35:58.264+0530 [DEBUG] Main.Core: InitiateTransaction: Registering deferred token cleanup
+2026-11-18T16:35:58.264+0530 [INFO]  Main.Core: InitiateTransaction: Building transaction info: maxRetries=3
+2026-11-18T16:35:58.265+0530 [DEBUG] Main.Core: InitiateTransaction: Attempting to build transaction info: attempt=1 maxRetries=3
+2026-11-18T16:35:58.265+0530 [DEBUG] Main.Core: Initating BuildTransactionInfoFromRequest
+2026-11-18T16:35:58.265+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Processing RBT tokens: amount=1.5
+2026-11-18T16:35:58.265+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Locking RBT tokens for split: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu amount=1.5
+2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: RBT tokens locked: count=2 did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Getting token denom array: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Denom map retrieved: denomCount=5
+2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: BuildTransactionInfoFromRequest: Collecting RBT tokens: amount=1.5 lockedTokens=2
+2026-11-18T16:35:58.271+0530 [INFO]  Main.Core: CollectRBTTokens: Starting: transferAmount=1.5 ownedTokensCount=2
+2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: CollectRBTTokens: DID retrieved: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:58.271+0530 [INFO]  Main.Core: CollectRBTTokens: Balance check: totalBalance=2 transferAmount=1.5
+2026-11-18T16:35:58.271+0530 [INFO]  Main.Core: CollectRBTTokens: Denom arrays calculated: nonSplitDenomCount=1 remainingAmount=0.5
+2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: CollectRBTTokens: Processing non-split tokens: nonSplitDenomCount=1
+2026-11-18T16:35:58.271+0530 [INFO]  Main.Core: CollectRBTTokens: Non-split tokens collected: count=1
+2026-11-18T16:35:58.271+0530 [INFO]  Main.Core: CollectRBTTokens: Tokens added to transfer list (non-split): tokensForTransferCount=1
+2026-11-18T16:35:58.271+0530 [INFO]  Main.Core: CollectRBTTokens: Remaining amount requires token splitting: remainingAmount=0.5
+2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: CollectRBTTokens: Remaining available tokens: count=1
+2026-11-18T16:35:58.271+0530 [INFO]  Main.Core: CollectRBTTokens: Split planning complete: splitOpsCount=1
+2026-11-18T16:35:58.271+0530 [DEBUG] Main.Core: CollectRBTTokens: Performing split operation: index=0 tokenID=60001_18147
+2026-11-18T16:35:58.359+0530 [DEBUG] Main.Core: CollectRBTTokens: Split operation completed: partTokensCount=1 toKeepCount=2 toBurnCount=1
+2026-11-18T16:35:58.359+0530 [INFO]  Main.Core: CollectRBTTokens: All split operations completed: tokensForTransferCount=2 childRecordsCount=2
+2026-11-18T16:35:58.359+0530 [DEBUG] Main.Core: CollectRBTTokens: Creating genesis transaction: toKeepCount=2 toBurnCount=1
+2026-11-18T16:35:58.372+0530 [INFO]  Main.Core: CollectRBTTokens: Completed successfully: tokensForTransferCount=2 childRecordsCount=2 parentsToBurnCount=1
+2026-11-18T16:35:58.379+0530 [DEBUG] Main.Core: CallBackQuorumUnpledge: prevTxID not in unpledge_sequence_info — skip (not pledged by this quorum): prevTxID=e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37 did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:58.379+0530 [INFO]  Main.Core: BuildTransactionInfoFromRequest: RBT tokens collected: tokenCount=2 amount=1.5
+2026-11-18T16:35:58.379+0530 [INFO]  Main.Core: BuildTransactionInfoFromRequest: Completed successfully: totalAmount=1.5 rbtCount=2 ftCount=0 nftCount=0 scCount=0 committedTokensCount=0 network=testnet
+2026-11-18T16:35:58.379+0530 [INFO]  Main.Core: InitiateTransaction: Successfully built transaction info: attempt=1 transactionValue=1.5 hasRBT=true hasNFT=false hasSC=false hasCommittedTokens=false
+2026-11-18T16:35:58.379+0530 [DEBUG] Main.Core: InitiateTransaction: Opening peer connection to quorum: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:58.379+0530 [DEBUG] Main.Core: GetPeerDIDInfo: Resolving peer info: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:58.383+0530 [INFO]  Main.Core: PeerDetails added to DIDPeerTable: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu peerID=12D3KooWPDZQ9HudxTqEiRqVEwtuuio75HZJdNFWkTcBJgwr7xcE
+2026-11-18T16:35:58.385+0530 [DEBUG] Main.Core: InitiateTransaction: Peer connection established: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:58.385+0530 [INFO]  Main.Core: InitiateTransaction: Requesting pledge tokens from quorum: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q transactionValue=1.5
+2026-11-18T16:35:58.467+0530 [INFO]  Main.Core: InitiateTransaction: Received pledge tokens: tokenCount=2 quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:58.467+0530 [DEBUG] Main.Core: InitiateTransaction: Calculating transaction ID
+2026-11-18T16:35:58.467+0530 [INFO]  Main.Core: InitiateTransaction: Transaction ID created: transactionID=42d941fdc1d7f2e115d42cb815c3f0375211cba70456f0bd00be8fa72a4c7afe
+2026-11-18T16:35:58.467+0530 [DEBUG] Main.Core: InitiateTransaction: Signing transaction with initiator DID: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:58.467+0530 [DEBUG] Main.Core: CallBackQuorumUnpledge: prevTxID not in unpledge_sequence_info — skip (not pledged by this quorum): prevTxID=9650f5e4435c2abdfc712773c69bbbb373ecd93affb744bb8038b9e7533ee046 did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:58.468+0530 [DEBUG] Main.Core: InitiateTransaction: Transaction signed: signatureLength=96
+2026-11-18T16:35:58.468+0530 [INFO]  Main.Core: InitiateTransaction: Initiating consensus with quorum: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q transactionID=42d941fdc1d7f2e115d42cb815c3f0375211cba70456f0bd00be8fa72a4c7afe
+2026-11-18T16:35:58.470+0530 [INFO]  Main.Core: PeerDetails added to DIDPeerTable: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q peerID=12D3KooWAAjBM8bNUs7wphtoFfQkkZRq5apBXBvZoTFdkG5kKDNc
+2026-11-18T16:35:58.829+0530 [ERROR] Main.Core.PeerManager.12D3KooWAAjBM8bNUs7wphtoFfQkkZRq5apBXBvZoTFdkG5kKDNc: peer request failed: status=400 body="{"referenceId":"","quorumSignature":"","message":"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \"60001_181469\" not found in quorum tokens","status":false}
+2026-11-18T16:35:58.829+0530 [ERROR] Main.Core: InitiateTransaction: Consensus request failed: err="peer request failed: status=400 body={"referenceId":"","quorumSignature":"","message":"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID \"60001_181469\" not found in quorum tokens","status":false}
+2026-11-18T16:35:58.833+0530 [WARN]  Main.Core: InitiateTransaction: Transaction failed, releasing locked tokens: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:58.839+0530 [INFO]  Main.Core: InitiateTransaction: released locked RBT tokens after failed transaction: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:58.841+0530 [INFO]  Main.Core: InitiateTransaction: released locked FTs after failed transaction: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:58.843+0530 [INFO]  Main.Core: InitiateTransaction: released locked NFT/SC tokens after failed transaction: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu referenceID=A4E75FD3-8E9C-4C70-A8F6-B2FC15E6F553 count=0
+----------------------------------------------------------------------------------------------------
+quorum - node 192.168.1.116:20800 - DID bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q - log from 2026-11-18T16:35:57 to 2026-11-18T16:36:04 (56 lines)
+2026-11-18T16:35:58.353+0530 [WARN]  Main.Core.wallet: CheckTxnsPresentInUnpledgeSequenceInfo: transaction tokens from incoming unpledge transaction do not match with transaction tokens in unpledge_sequence_info — skip (not the correct transaction to unpledge for): txID=e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37
+2026-11-18T16:35:58.357+0530 [DEBUG] Main.Core: CallBackQuorumUnpledge: prevTxID not in unpledge_sequence_info — skip (not pledged by this quorum): prevTxID=e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37 did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:58.359+0530 [DEBUG] Main.Core: Request for pledge tokens: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:58.366+0530 [INFO]  Main.Core: PeerDetails added to DIDPeerTable: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu peerID=12D3KooWPDZQ9HudxTqEiRqVEwtuuio75HZJdNFWkTcBJgwr7xcE
+2026-11-18T16:35:58.376+0530 [INFO]  Main.Core: ReqPledgeToken : Request received to pledge tokens for transaction: referenceId=A4E75FD3-8E9C-4C70-A8F6-B2FC15E6F553 transactionValue=1.5 networkMode=testnet
+2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: The transactionValue in ReqPledgeToken is : EXTRA_VALUE_AT_END=1.5
+2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: CollectRBTTokens: Starting: transferAmount=1.5 ownedTokensCount=2
+2026-11-18T16:35:58.390+0530 [DEBUG] Main.Core: CollectRBTTokens: DID retrieved: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: CollectRBTTokens: Balance check: totalBalance=2 transferAmount=1.5
+2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: CollectRBTTokens: Denom arrays calculated: nonSplitDenomCount=1 remainingAmount=0.5
+2026-11-18T16:35:58.390+0530 [DEBUG] Main.Core: CollectRBTTokens: Processing non-split tokens: nonSplitDenomCount=1
+2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: CollectRBTTokens: Non-split tokens collected: count=1
+2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: CollectRBTTokens: Tokens added to transfer list (non-split): tokensForTransferCount=1
+2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: CollectRBTTokens: Remaining amount requires token splitting: remainingAmount=0.5
+2026-11-18T16:35:58.390+0530 [DEBUG] Main.Core: CollectRBTTokens: Remaining available tokens: count=1
+2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: CollectRBTTokens: Split planning complete: splitOpsCount=1
+2026-11-18T16:35:58.390+0530 [DEBUG] Main.Core: CollectRBTTokens: Performing split operation: index=0 tokenID=60001_123958
+2026-11-18T16:35:58.430+0530 [DEBUG] Main.Core: CollectRBTTokens: Split operation completed: partTokensCount=1 toKeepCount=2 toBurnCount=1
+2026-11-18T16:35:58.430+0530 [INFO]  Main.Core: CollectRBTTokens: All split operations completed: tokensForTransferCount=2 childRecordsCount=2
+2026-11-18T16:35:58.430+0530 [DEBUG] Main.Core: CollectRBTTokens: Creating genesis transaction: toKeepCount=2 toBurnCount=1
+2026-11-18T16:35:58.432+0530 [INFO]  Main.Core: CollectRBTTokens: Completed successfully: tokensForTransferCount=2 childRecordsCount=2 parentsToBurnCount=1
+2026-11-18T16:35:58.438+0530 [INFO]  Main.Core: ReqPledgeToken: Returning pledge response: referenceId=A4E75FD3-8E9C-4C70-A8F6-B2FC15E6F553 tokenCount=2 pledgeTokenPrevTxIDs="map[60001_123957:9650f5e4435c2abdfc712773c69bbbb373ecd93affb744bb8038b9e7533ee046 60001_123958_1:87ed5697052452c8e64c52debfa7fa281cfd26576ee0b172ca6a46e741511216]"
+2026-11-18T16:35:58.438+0530 [INFO]  Main.Core: requestPledgeTokenHandler: released non-selected locked tokens: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q selectedCount=2
+2026-11-18T16:35:58.439+0530 [DEBUG] Main.Core: CallBackQuorumUnpledge: prevTxID not in unpledge_sequence_info — skip (not pledged by this quorum): prevTxID=9650f5e4435c2abdfc712773c69bbbb373ecd93affb744bb8038b9e7533ee046 did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:58.440+0530 [INFO]  Main.Core: initiateConsensusHandler: Request received: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:58.440+0530 [INFO]  Main.Core: initiateConsensusHandler: Quorum DID crypto loaded: quorumDID=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q
+2026-11-18T16:35:58.441+0530 [INFO]  Main.Core: Consensus request parsed successfully: request="{A4E75FD3-8E9C-4C70-A8F6-B2FC15E6F553 0xc0015fc300 MEUCICplL6QKFMqFgOFK1iS90wEp55qPcbkyCQR/b8GhiajAAiEAieHaAdC18dBhVPEjX+1KiNuuDQ1ns9CURpNjtjxTG9U= false}"
+2026-11-18T16:35:58.441+0530 [INFO]  Main.Core: PeerDetails added to DIDPeerTable: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q peerID=12D3KooWAAjBM8bNUs7wphtoFfQkkZRq5apBXBvZoTFdkG5kKDNc
+2026-11-18T16:35:58.442+0530 [DEBUG] Main.Core: TokenChainIntigrityCheck: token not found locally, marking for sync: tokenID=60001_18147_1 label=rbt
+2026-11-18T16:35:58.442+0530 [DEBUG] Main.Core: SyncTransactionChainsFromPeer: Starting sync: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu tokenIDs=[60001_18147_1] tokenCount=1 excludeTxIDs=[42d941fdc1d7f2e115d42cb815c3f0375211cba70456f0bd00be8fa72a4c7afe] prevTxIDs=map[60001_18147_1:55cfb1f8cd1d92e8086efda01fab7442cdbe74e15b6af7ac21dd192b5fecc3f8] isFullnode=false
+2026-11-18T16:35:58.442+0530 [DEBUG] Main.Core: GetPeerDIDInfo: Resolving peer info: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:58.444+0530 [DEBUG] Main.Core: SyncTransactionChainsFromPeer: Peer connection established, sending sync request: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu
+2026-11-18T16:35:58.445+0530 [DEBUG] Main.Core: SyncTransactionChainsFromPeer: Received response from peer: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu tokenCount=1 txCountByToken=map[60001_18147_1:1] message=ok
+2026-11-18T16:35:58.445+0530 [INFO]  Main.Core: SyncTransactionChainsFromPeer: Applying chain for token: tokenID=60001_18147_1 txCount=1
+2026-11-18T16:35:58.465+0530 [INFO]  Main.Core: applyTokenChainFromSync: applied chain entries: tokenID=60001_18147_1 count=1 startPos=0
+2026-11-18T16:35:58.465+0530 [INFO]  Main.Core: SyncTransactionChainsFromPeer: Chain applied successfully: tokenID=60001_18147_1 txCount=1
+2026-11-18T16:35:58.465+0530 [INFO]  Main.Core: SyncTransactionChainsFromPeer: Sync completed: peerDID=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu tokenCount=1
+2026-11-18T16:35:58.466+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: genesis not a resolvable split (skipping): genesis=e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37 children=[60001_181469] resolveErr=<nil> committedTokens=0
+2026-11-18T16:35:58.466+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: resolved split genesis for transferred children: genesis=55cfb1f8cd1d92e8086efda01fab7442cdbe74e15b6af7ac21dd192b5fecc3f8 children=[60001_18147_1] committedTokenCount=1
+2026-11-18T16:35:58.466+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: checking split-genesis ancestors: ancestorCount=1 ancestorGenesis=map[60001_18147:55cfb1f8cd1d92e8086efda01fab7442cdbe74e15b6af7ac21dd192b5fecc3f8]
+2026-11-18T16:35:58.466+0530 [DEBUG] Main.Core: getParentBurnTxID: no local chain for token (unconfirmed): tokenID=60001_18147 err="GetTokenChainByTokenID: no token chain found for token 60001_18147"
+2026-11-18T16:35:58.466+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: ancestor not burnt in this view (unconfirmed): tier=local ancestor=60001_18147 expectedGenesis=55cfb1f8cd1d92e8086efda01fab7442cdbe74e15b6af7ac21dd192b5fecc3f8
+2026-11-18T16:35:58.466+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: tier-1 (local) complete: confirmedLocally=0 unconfirmed=[60001_18147]
+2026-11-18T16:35:58.466+0530 [DEBUG] Main.Core: ValidateSplitParentsAgainstFullnode: tier-2 syncing unconfirmed ancestors from authoritative fullnode: tokens=[60001_18147]
+2026-11-18T16:35:58.784+0530 [DEBUG] Main.Core.PeerManager: 12D3KooWC8riaDMwyTuujc3ooxbPqvn94596LEiwuBMDAcS4XnnG
+2026-11-18T16:35:58.787+0530 [ERROR] Main.Core.PeerManager: failed to connect peer: BootStrap=12D3KooWC8riaDMwyTuujc3ooxbPqvn94596LEiwuBMDAcS4XnnG err="swarm/connect: connect 12D3KooWAjzTLUcob756LeH1zG3jQ98Fwm7UhWPyJuZy71yPXjym failure: failed to find peers: routing: not found"
+2026-11-18T16:35:58.787+0530 [DEBUG] Main.Core.PeerManager: 12D3KooWKbgAwSJoach9qKAmrYfgShAdUnynWmQgRoETYo6z7y8U
+2026-11-18T16:35:58.790+0530 [ERROR] Main.Core.PeerManager: failed to connect peer: BootStrap=12D3KooWKbgAwSJoach9qKAmrYfgShAdUnynWmQgRoETYo6z7y8U err="swarm/connect: connect 12D3KooWAjzTLUcob756LeH1zG3jQ98Fwm7UhWPyJuZy71yPXjym failure: failed to find peers: routing: not found"
+2026-11-18T16:35:58.790+0530 [DEBUG] Main.Core.PeerManager: 12D3KooWEoSvuU1ZaDutJU8pRevVoMaU6xD1eajXs9xvnZcS197p
+2026-11-18T16:35:58.794+0530 [ERROR] Main.Core.PeerManager: failed to connect peer: BootStrap=12D3KooWEoSvuU1ZaDutJU8pRevVoMaU6xD1eajXs9xvnZcS197p err="swarm/connect: connect 12D3KooWAjzTLUcob756LeH1zG3jQ98Fwm7UhWPyJuZy71yPXjym failure: failed to find peers: routing: not found"
+2026-11-18T16:35:58.794+0530 [DEBUG] Main.Core.PeerManager: 12D3KooWRfx8KEpxx7hyFyJuUpjEixG7PAkCvawRaknWNEvorrbN
+2026-11-18T16:35:58.798+0530 [ERROR] Main.Core.PeerManager: failed to connect peer: BootStrap=12D3KooWRfx8KEpxx7hyFyJuUpjEixG7PAkCvawRaknWNEvorrbN err="swarm/connect: connect 12D3KooWAjzTLUcob756LeH1zG3jQ98Fwm7UhWPyJuZy71yPXjym failure: failed to find peers: routing: not found"
+2026-11-18T16:35:58.798+0530 [ERROR] Main.Core.PeerManager: Failed to connect swarm peer: peerID=12D3KooWAjzTLUcob756LeH1zG3jQ98Fwm7UhWPyJuZy71yPXjym
+2026-11-18T16:35:58.798+0530 [WARN]  Main.Core: ValidateSplitParentsAgainstFullnode: authoritative fullnode sync failed; ACCEPTING (cannot verify): tokens=[60001_18147] err="syncTokensFromFullnode: connect to fullnode 12D3KooWAjzTLUcob756LeH1zG3jQ98Fwm7UhWPyJuZy71yPXjym: failed to connect swarm peer, peerID 12D3KooWAjzTLUcob756LeH1zG3jQ98Fwm7UhWPyJuZy71yPXjym"
+2026-11-18T16:35:58.799+0530 [ERROR] Main.Core: initiateConsensusHandler: transaction info validation failed: err="ValidateTransaction: failed to get quorum DID for token 60001_181469: tokenID "60001_181469" not found in quorum tokens"
+2026-11-18T16:35:58.799+0530 [INFO]  Main.Core: initiateConsensusHandler: released locked tokens on abort (pledge not committed): did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q referenceID=A4E75FD3-8E9C-4C70-A8F6-B2FC15E6F553
+----------------------------------------------------------------------------------------------------
+receiver - node 192.168.1.107:20300 - DID bafybmia4zxjmust7iipujojlhicabevpht5zia3xuyakxtcsio3t3asgim - log from 2026-11-18T16:35:58 to 2026-11-18T16:36:05 (4 lines)
+2026-11-18T16:35:58.383+0530 [DEBUG] Main.Core: CallBackQuorumUnpledge: prevTxID not in unpledge_sequence_info — skip (not pledged by this quorum): prevTxID=e3783b707bbc89477fa5c55d95fb53e25bf22ed12a920f75bd2b8d24dce28c37 did=bafybmigm7kpfhxmawhg5nlct7isergezcm54d2vdzawtm2hbfmmjppinwe
+2026-11-18T16:35:58.390+0530 [INFO]  Main.Core: PeerDetails added to DIDPeerTable: did=bafybmibcnosbh6tvixycnl2ezklpgmheqvamivspi36n2azdqzrdpvjzvu peerID=12D3KooWPDZQ9HudxTqEiRqVEwtuuio75HZJdNFWkTcBJgwr7xcE
+2026-11-18T16:35:58.464+0530 [DEBUG] Main.Core: CallBackQuorumUnpledge: prevTxID not in unpledge_sequence_info — skip (not pledged by this quorum): prevTxID=9650f5e4435c2abdfc712773c69bbbb373ecd93affb744bb8038b9e7533ee046 did=bafybmigm7kpfhxmawhg5nlct7isergezcm54d2vdzawtm2hbfmmjppinwe
+2026-11-18T16:35:58.467+0530 [INFO]  Main.Core: PeerDetails added to DIDPeerTable: did=bafybmiaj3b3637vu7c5ruisuqghiuhzdm3vxhmg4lyb6kf4hjnff7xkn5q peerID=12D3KooWAAjBM8bNUs7wphtoFfQkkZRq5apBXBvZoTFdkG5kKDNc

@@ -402,7 +402,24 @@ only on tokens with a broken chain, which the checks never use).
   `pledgedTxnInfo.Quorums` (`core/consensus/checks.go:309`; `:400` has the same
   mix-up and so checks nothing; 532c413b). A split bypasses it.
 - **Fix needed:** pass `pledgedTxnInfo.Quorums` at both places.
-- **Confirm with:** `custom/unpledged_spend.py` (exists).
+- **CONFIRMED 2026-11-18** on 9ccac171 by UNPLEDGED-WHOLE-TOKEN
+  (`--cases unpledged`, report `catalogue_unpledged_2026-11-18_16-36-21`, logs
+  `unpledged-node-logs_2026-11-18_16-35-53.txt`). Q (.131:20500) got exactly 2
+  tokens from the faucet (60001_181469, 60001_18147, tx e99ab52e), pledged both
+  for A -> B (tx cb3055b8, chain entry `pledge`), had them released when B paid C
+  (tx e3783b70, entry `unpledge`, both Free). Then Q paid D through Q2
+  (.116:20800): **1 RBT refused**, **1.5 RBT refused** - both naming
+  60001_181469, the token moving whole; the quorum synced its 4-entry chain from
+  Q and failed `ValidateTransaction` - and **0.5 RBT accepted** (tx f81d4a29,
+  delivered): 60001_181469 split, only the new half moved. So from a released
+  wallet, any payment that moves a released token whole is refused; one that
+  only splits it goes through, and the halves it leaves are new tokens that can
+  then be spent. Also seen: the refused 1.5 RBT still split 60001_18147 on Q
+  (Burnt, chain entry `burn` 55cfb1f8, two 0.5 halves Free) - the split is
+  saved before consensus (`core/transaction_builder.go:98-107`) and stays when
+  the payment is refused; no value lost.
+- **Confirm with:** `unpledged/unpledged_cases.py` (above);
+  `custom/unpledged_spend.py` (older probe).
 
 ### R-09 Failures leave tokens Locked
 - **Seen:** 2026-11-03 FT-01: after the S5 sends failed (R-03), 1,500 FTs stayed
