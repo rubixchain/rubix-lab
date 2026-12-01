@@ -564,12 +564,14 @@ class Kit(object):
                 "{} {}".format(n, r) for r, n in sorted(why.items(), key=lambda x: -x[1]))
             if why else "", "; last try: " + last if last else "")
 
-    def _empty_on(self, host, quorum, role):
+    def _empty_on(self, host, quorum, role, no_drift=False):
         """An idle DID on `host`, or the node's spare holding least emptied into
-        another DID of the node through `quorum` (the value stays on the node)."""
+        another DID of the node through `quorum` (the value stays on the node).
+        `no_drift`: only DIDs whose token_denom counters match their tokens."""
         wallets = scan(self.ctx, 1, [host])
         quorum_dids = set(q["did"] for q in self.quorums) | {quorum["did"]}
-        mine = [w for w in wallets.values() if w["did"] not in self.used and w["did"] not in quorum_dids]
+        mine = [w for w in wallets.values() if w["did"] not in self.used and w["did"] not in quorum_dids
+                and not (no_drift and w["drift"])]
         idle = [w for w in mine if w["held"] <= 0]
         if idle:
             return self.join(role, self.entry(idle[0])), ""

@@ -27,8 +27,8 @@ failing on the fleet.
 | R-04 | A quorum killed mid-transfer leaves the sender's token stuck | CONFIRMED (three times) | 2026-11-05 |
 | R-05 | A quorum holding exactly the value is refused (float compare) | CONFIRMED (twice) | 2026-11-03 |
 | R-06 | Transfer reports success, receiver never gets the tokens | CONFIRMED | 2026-11-05 |
-| R-07 | NFT and contract chains fork on simultaneous executes | CONFIRMED | 2026-11-05 |
-| R-08 | A former quorum cannot spend tokens it pledged | CONFIRMED | 2026-11-05 |
+| R-07 | NFT and contract chains fork on simultaneous executes | CONFIRMED, still on development a0549cac | 2026-12-01 |
+| R-08 | A former quorum cannot spend tokens it pledged | FIXED by PR #769, retested on the fleet | 2026-12-01 |
 | R-09 | Failures leave tokens Locked | CONFIRMED | 2026-11-05 |
 | R-10 | After an IPFS auto-restart the node is deaf | CONFIRMED | 2026-11-05 |
 | R-11 | One node's shutdown kills every IPFS on the machine | CONFIRMED (2 of 8 neighbours) | 2026-11-13 |
@@ -374,9 +374,25 @@ only on tokens with a broken chain, which the checks never use).
   `tokenchain_pkey` duplicate and one with a `tokenchain` deadlock. 2026-11-05:
   3 NFTs (`QmYxJCGAJa`, `QmStgG1vsq`, `QmV2pxxgex`) and at least 3 contracts
   forked at position 6, still forked at the reconcile.
+  **2026-12-01 on c7a9bd05** (development a0549cac, with #741 and #744; PR
+  check NFT-LOCK, report `catalogue_prs_2026-12-01_14-37-35`): NFT
+  `QmU9KfHZN6Ak7u4TknUJcWCHoe2woKAWMkanRYnXaN71jS`, owner O (.107:20300), two
+  subscribers Sa (.108:20300) and Sb (.110:20300), **all three signing with ONE
+  quorum** Q (.121:20300). Sa and Sb executed at the same instant: Q signed
+  BOTH, `59f0b600` (Sa) and `77e1a470` (Sb), both on position 5. Q's copy then
+  follows Sb's branch (`77e1a470` -> `4420c7fc` -> `ebfaaa55`, Sb's next two
+  executes accepted); O and Sa hold Sa's branch. From then on Q refuses every
+  execute of the NFT from Sa and **from the owner itself** -
+  `TokenChainIntigrityCheck: token QmU9KfHZ... (nft) chain mismatch after sync
+  from <O's DID>: local latest ebfaaa55... != expected 59f0b600...` - so the
+  owner can no longer execute its own NFT through that quorum. Fullnodes .101
+  and .104 hold Sa's branch and reject Sb's; .102 and .103 accepted Sb's.
 - **Cause:** each quorum validates against its own view of the chain and syncs
   from the initiator. Two executes signed by two different quorums on the same
-  tip never see each other; nothing orders executes per token.
+  tip never see each other; nothing orders executes per token. 2026-12-01
+  showed that ONE quorum also signs both when they arrive together - its check
+  of each runs before either is written (not yet read in the code: the
+  per-token lock a quorum takes, if any, during the NFT consensus).
 - **Fix needed (design):** one authority that orders the executes of each
   NFT/contract (for example the owner's node, or the deploy quorum), or a check
   against the chain tip that every executor shares before signing.
@@ -423,9 +439,11 @@ only on tokens with a broken chain, which the checks never use).
 - **Fixed in `development` by PR #769** (a0549cac, 2026-11-30): `:308` now
   passes `pledgedTxnInfo.Quorums`; the fullnode branch (`:399`) is unchanged.
   The same PR makes `applyTokenChainFromSync` (`core/sync.go`) take the owner
-  from the last mint/transfer entry, not a pledge/unpledge entry after it. To be
-  retested by `--cases prs` (UNPLEDGED-WHOLE-TOKEN, now also checking every
-  node's row for Q's tokens) once `vaishnav/custom-testnet-Nov-30` is deployed.
+  from the last mint/transfer entry, not a pledge/unpledge entry after it.
+  **Retested 2026-12-01 on the fleet (c7a9bd05, report
+  `catalogue_prs_2026-12-01_14-37-35`): NOT REPRODUCED.** Q's two released
+  tokens paid D 1, 1.5 and 0.5 RBT, all accepted and delivered; after each,
+  no node's row for them named a DID that never owned them.
 
 ### R-09 Failures leave tokens Locked
 - **Seen:** 2026-11-03 FT-01: after the S5 sends failed (R-03), 1,500 FTs stayed

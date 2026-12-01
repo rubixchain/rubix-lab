@@ -223,12 +223,21 @@ def _halves(host, dids):
 
 
 def _part_holders(kit, n, parent, quorum):
-    """(up to n wallets on n machines the check does not use yet, why fewer).
-    Each holds no Free 0.5 token - a 0.5 payment takes an exact match first
-    (core/wallet/token_lock.go selectTokensForAmount), so the part it receives
-    is what it pays on - has token_denom counters that match and nothing
-    Locked, and its node keeps no row for the parent token."""
-    picked, machines = [], set(kit.machines)
+    """(up to n wallets on n machines the check does not use yet, why fewer,
+    a note). Each holds no Free 0.5 token - a 0.5 payment takes an exact match
+    first (core/wallet/token_lock.go selectTokensForAmount), so the part it
+    receives is what it pays on - has token_denom counters that match and
+    nothing Locked, and its node keeps no row for the parent token.
+
+    Most wallets hold a Free 0.5 token since the basic run (a 0.37 payment
+    leaves 0.5 of the split token with the payer), and on 2026-12-01 only 7
+    machines had such a wallet. The rest are spare wallets emptied into another
+    DID of their node (Kit._empty_on; user, 2026-11-18: "move the token from
+    that to another DID") - they then hold no token at all."""
+    picked, machines, turned = [], set(kit.machines), {}
+
+    def no(reason):
+        turned[reason] = turned.get(reason, 0) + 1
     hosts = [h for h in kit.other_hosts(min_dids=1) if ch.machine(h) not in machines]
     for i in range(0, len(hosts), 16):
         batch = [h for h in hosts[i:i + 16] if ch.machine(h) not in machines]
@@ -237,28 +246,55 @@ def _part_holders(kit, n, parent, quorum):
         held = set(h for _t, h in kit_mod.copies([(parent, h) for h in batch]))
         wallets = kit_mod.scan(kit.ctx, 1, batch)
         for h in batch:
-            if h in held or ch.machine(h) in machines:
+            if ch.machine(h) in machines:
+                continue
+            if h in held:
+                no("node keeps a row for " + parent)
                 continue
             mine = [w for w in wallets.values() if w["host"] == h]
             try:
                 halves = _halves(h, [w["did"] for w in mine])
             except Exception:
+                no("node's database not readable")
                 continue
-            cands = sorted((w for w in mine if w["did"] not in kit.used and w["did"] != quorum["did"]
-                            and not w["drift"] and w["status"].get(db.LOCKED, 0.0) <= 0
-                            and not halves.get(w["did"])), key=lambda w: w["did"])
+            cands = []
+            for w in mine:
+                if w["did"] in kit.used or w["did"] == quorum["did"]:
+                    continue
+                r = ("token_denom counters differ from its tokens" if w["drift"] else
+                     "holds Locked RBT" if w["status"].get(db.LOCKED, 0.0) > 0 else
+                     "holds a Free 0.5 token" if halves.get(w["did"]) else "")
+                if r:
+                    no(r)
+                else:
+                    cands.append(w)
             if cands:
-                picked.append(cands[0])
+                picked.append(min(cands, key=lambda w: w["did"]))
                 machines.add(ch.machine(h))
             if len(picked) >= n:
                 break
         if len(picked) >= n:
             break
-    why = "" if len(picked) >= n else (
-        "only {} of the {} holders found: a DID holding no Free 0.5 token, with matching token_denom "
-        "counters and nothing Locked, on a machine of its own whose node keeps no row for {}".format(
-            len(picked), n, parent))
-    return [kit.join("H{} (holder)".format(i + 1), kit.entry(w)) for i, w in enumerate(picked)], why
+    holders = [kit.join("H{} (holder)".format(i + 1), kit.entry(w)) for i, w in enumerate(picked)]
+    emptied, last = 0, ""
+    for h in kit.other_hosts(min_dids=2):
+        if len(holders) >= n:
+            break
+        if ch.machine(h) in kit.machines or kit_mod.copies([(parent, h)]):
+            continue
+        e, why = kit._empty_on(h, quorum, "H{} (holder)".format(len(holders) + 1), no_drift=True)
+        if e:
+            holders.append(e)
+            emptied += 1
+        else:
+            last = why
+    counts = ", ".join("{} {}".format(c, r) for r, c in sorted(turned.items(), key=lambda x: -x[1]))
+    note = "{} holder(s) as found, {} emptied into another DID of their node{}".format(
+        len(picked), emptied, "; DIDs passed over: " + counts if counts else "")
+    why = "" if len(holders) >= n else (
+        "only {} of the {} holders found, on machines of their own whose nodes keep no row for {}: {}{}".format(
+            len(holders), n, parent, note, "; last try to empty one: " + last if last else ""))
+    return holders, why, note
 
 
 def part_hops(ctx, ci):
@@ -273,7 +309,7 @@ def part_hops(ctx, ci):
         if not H0:
             return False, why
         T = kit.tokens_of(H0)[0]
-        Hs, why = _part_holders(kit, PART_HOLDERS, T, Q)
+        Hs, why, found = _part_holders(kit, PART_HOLDERS, T, Q)
         if len(Hs) < PART_HOLDERS:
             return False, why
         ok, why = kit.wire([H0] + Hs, Q)
@@ -282,7 +318,7 @@ def part_hops(ctx, ci):
         p.update(Q=Q, H0=H0, Hs=Hs, T=T,
                  notes=[kit_mod.who(Q, "Q"), kit_mod.who(H0, "H0")] +
                  [kit_mod.who(h, "H{}".format(i + 1)) for i, h in enumerate(Hs)] +
-                 ["H0 holds one whole token, {} ({} chain entries)".format(T, H0["tokens"][0][1])])
+                 ["H0 holds one whole token, {} ({} chain entries)".format(T, H0["tokens"][0][1]), found])
         return True, ""
     if kit_mod.set_up(run, p, setup).outcome != steps.PASS:
         kit.evidence()
@@ -417,28 +453,10 @@ def nft_lock(ctx, ci):
     run.step("S2", ready, nodes=[O, Sa, Sb, Q], must_accept=True, deliver=False)
     have = lambda: (bool(p.get("nft")), "S2 did not make the NFT")
 
-    def race(st):
-        nft, stuck = p["nft"], []
-        for r in range(RACES):
-            _align(rc.get_nft_chain, [O, Sa, Sb], nft)
-            jobs = [issue_assets._job(NFT, S, nft, "{} race {}".format(case, r + 1)) for S in (Sa, Sb)]
-            res = ch.burst(jobs)
-            st.add(res, jobs)
-            st.note("round {}: {}".format(r + 1, ", ".join(
-                "{} {}".format(n, "accepted" if x["ok"] else "refused: " + ch.node_reason(x["msg"], 160))
-                for n, x in zip(("Sa", "Sb"), res))))
-            left = wait_unlocked(hosts, [nft])
-            if left:
-                stuck.append((r + 1, left))
-            forked, why = asset_cases._fork(rc.get_nft_chain, Sa, Sb, nft)
-            if forked:
-                st.note("round {}: the two subscribers' chains differ ({}) - two executes at once, the issue "
-                        "ASSET-FORK checks".format(r + 1, why))
-        st.data["left_locked"] = [{"round": r, "rows": [[h, t, d] for h, t, d in left]} for r, left in stuck]
-        st.check(not stuck, "the NFT stayed Locked {}s after round(s) {}, e.g. on {}".format(
-            UNLOCK_WAIT, ", ".join(str(r) for r, _l in stuck),
-            kit_mod.short(stuck[0][1][0][0]) if stuck else ""))
-    run.step("S3", race, nodes=[O, Sa, Sb, Q], deliver=False, require=[have])
+    # The races come last (S5): two executes at once can both be signed and fork
+    # the NFT, and from then on its quorum refuses the owner's executes too
+    # (2026-12-01: S4 and S5 were run on the forked NFT and S5's execute after
+    # the restart was refused for the fork, not for the lock).
 
     def stale(st):
         nft = p["nft"]
@@ -453,7 +471,7 @@ def nft_lock(ctx, ci):
         left = wait_unlocked(hosts, [nft])
         st.check(not left, "the NFT is still Locked {}s after the execute on {}".format(
             UNLOCK_WAIT, ", ".join(kit_mod.short(h) for h, _t, _d in left)))
-    run.step("S4", stale, nodes=[O, Sa, Sb, Q], deliver=False, require=[have])
+    run.step("S3", stale, nodes=[O, Sa, Sb, Q], deliver=False, require=[have])
 
     def sweep(st):
         nft, h = p["nft"], O["host"]
@@ -497,7 +515,30 @@ def nft_lock(ctx, ci):
         issue_assets._execute(st, NFT, O, nft, "{} after the restart".format(case))
     # watch=False: the step restarts O's node on purpose (and its machine, when
     # the restart leaves a neighbour deaf); the execute afterwards is the check.
-    run.step("S5", sweep, nodes=[], watch=False, deliver=False, must_accept=True, require=[have])
+    run.step("S4", sweep, nodes=[], watch=False, deliver=False, must_accept=True, require=[have])
+
+    def race(st):
+        nft, stuck = p["nft"], []
+        for r in range(RACES):
+            _align(rc.get_nft_chain, [O, Sa, Sb], nft)
+            jobs = [issue_assets._job(NFT, S, nft, "{} race {}".format(case, r + 1)) for S in (Sa, Sb)]
+            res = ch.burst(jobs)
+            st.add(res, jobs)
+            st.note("round {}: {}".format(r + 1, ", ".join(
+                "{} {}".format(n, "accepted" if x["ok"] else "refused: " + ch.node_reason(x["msg"], 160))
+                for n, x in zip(("Sa", "Sb"), res))))
+            left = wait_unlocked(hosts, [nft])
+            if left:
+                stuck.append((r + 1, left))
+            forked, why = asset_cases._fork(rc.get_nft_chain, Sa, Sb, nft)
+            if forked:
+                st.note("round {}: the two subscribers' chains differ ({}) - two executes at once, the issue "
+                        "ASSET-FORK checks".format(r + 1, why))
+        st.data["left_locked"] = [{"round": r, "rows": [[h, t, d] for h, t, d in left]} for r, left in stuck]
+        st.check(not stuck, "the NFT stayed Locked {}s after round(s) {}, e.g. on {}".format(
+            UNLOCK_WAIT, ", ".join(str(r) for r, _l in stuck),
+            kit_mod.short(stuck[0][1][0][0]) if stuck else ""))
+    run.step("S5", race, nodes=[O, Sa, Sb, Q], deliver=False, require=[have])
     kit.evidence()
     return run.verdict(passed="no NFT row was left Locked: not after {} races of two subscribers, not after a "
                               "stale execute, and a lock left as by a crash was released when the node "
@@ -817,8 +858,8 @@ OWN_STEPS = {
     "PART-HOPS": [
         ("S1", "Set-up",
          "Q = a quorum; H0 = an empty wallet given one whole token T with a long, proper history; H1..H{n} = "
-         "wallets on {n} other machines that hold no Free 0.5 token, whose nodes keep no row for T; every "
-         "node signs with Q".format(n=PART_HOLDERS),
+         "wallets on {n} other machines that hold no Free 0.5 token (else a spare wallet emptied into another "
+         "DID of its node), whose nodes keep no row for T; every node signs with Q".format(n=PART_HOLDERS),
          "the participants exist"),
         ("S2", "H0 pays H1 half a token",
          "H0 pays H1 0.5 RBT: Rubix splits T and one half, the part P, goes to H1",
@@ -838,19 +879,20 @@ OWN_STEPS = {
          "O creates and deploys an NFT and executes it {} times; Sa and Sb subscribe and catch up".format(
              issue_assets.HISTORY),
          "all accepted; the subscribers' copies are O's"),
-        ("S3", "Sa and Sb execute the NFT at the same instant",
-         "{} rounds: the three copies equal, then Sa and Sb execute together; after each, every node's row "
-         "for the NFT".format(RACES),
-         "one is refused with a stated reason, or both go through; no row of the NFT Locked {}s later on O's, "
-         "Sa's or Sb's node".format(UNLOCK_WAIT)),
-        ("S4", "A subscriber executes on an old copy",
+        ("S3", "A subscriber executes on an old copy",
          "O executes, and Sb executes at once on its copy from before",
          "Sb refused with a stated reason; no row of the NFT Locked {}s later".format(UNLOCK_WAIT)),
-        ("S5", "A lock left by a crash, then a start",
+        ("S4", "A lock left by a crash, then a start",
          "the lab sets the NFT's row on O's node Locked with a lock reference (a database write), restarts O's "
          "node, reads the row and its log, and O executes once more",
          "the row is back to its status before, with no lock reference (STARTUP_LOCK_SWEEP); the execute "
          "accepted"),
+        ("S5", "Sa and Sb execute the NFT at the same instant",
+         "{} rounds: the three copies equal, then Sa and Sb execute together; after each, every node's row "
+         "for the NFT (last: two executes at once can fork the NFT, after which its quorum refuses the owner "
+         "too)".format(RACES),
+         "one is refused with a stated reason, or both go through; no row of the NFT Locked {}s later on O's, "
+         "Sa's or Sb's node".format(UNLOCK_WAIT)),
     ],
     "LONG-CHAIN": [
         ("S1", "Set-up",

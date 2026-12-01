@@ -314,8 +314,14 @@ def finish(tid, unit, state, result):
     for role, e, snap in JOINED.pop(tid, []):
         if all(p["did"] != e["did"] for _r, p in parts):
             parts.append((role, e))
-            state["before"][e["did"]] = snap
             labels.setdefault(e["host"], role)
+        # A quorum the case set up itself is also in the unit's quorum list
+        # (issue_kit appends it to ctx.quorum_hosts, the same list), which
+        # begin() read while it was still empty: its rows from join() are the
+        # "before". Until 2026-12-01 every issue/PR check's quorum read as
+        # "could not read the database".
+        if state["before"].get(e["did"]) is None:
+            state["before"][e["did"]] = snap
     dids = set(e["did"] for _r, e in parts)
     host_of = dict((e["did"], e["host"]) for _r, e in parts)
     role_of = dict((d, labels.get(h, h)) for d, h in host_of.items())
