@@ -420,6 +420,12 @@ only on tokens with a broken chain, which the checks never use).
   the payment is refused; no value lost.
 - **Confirm with:** `unpledged/unpledged_cases.py` (above);
   `custom/unpledged_spend.py` (older probe).
+- **Fixed in `development` by PR #769** (a0549cac, 2026-11-30): `:308` now
+  passes `pledgedTxnInfo.Quorums`; the fullnode branch (`:399`) is unchanged.
+  The same PR makes `applyTokenChainFromSync` (`core/sync.go`) take the owner
+  from the last mint/transfer entry, not a pledge/unpledge entry after it. To be
+  retested by `--cases prs` (UNPLEDGED-WHOLE-TOKEN, now also checking every
+  node's row for Q's tokens) once `vaishnav/custom-testnet-Nov-30` is deployed.
 
 ### R-09 Failures leave tokens Locked
 - **Seen:** 2026-11-03 FT-01: after the S5 sends failed (R-03), 1,500 FTs stayed

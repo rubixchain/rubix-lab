@@ -10,6 +10,11 @@ node_index = ${NODE_INDEX}
 network_mode = "testnet"
 enable_trusted_network = false
 
+[server]
+# The controller drives every node over the LAN. Without this section a build
+# from development 314ee14e on binds the API to localhost only.
+host = "0.0.0.0"
+
 [db]
 host = "localhost"
 port = ${DB_PORT}

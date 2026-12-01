@@ -991,6 +991,32 @@ def copies(pairs):
     return out
 
 
+def rows_everywhere(ctx, tokens):
+    """({token: [(node, DID, status name)]}, nodes that could not be read) -
+    every row the pool's and the faucet pair's nodes keep for `tokens`: a
+    DID's own, or a node's copy of another DID's token (a quorum keeps one of
+    every token it checked)."""
+    tokens = sorted(set(tokens))
+    if not tokens:
+        return {}, []
+    hosts = sorted(set(nodes(ctx)) | set(fixed_nodes()))
+
+    def one(h):
+        try:
+            return h, db.query(h, "SELECT token_id, did, token_status FROM tokens WHERE token_id = ANY(%s)",
+                               (tokens,))
+        except Exception:
+            return h, None
+    out, unreadable = {}, []
+    for h, rows in _parallel(one, hosts):
+        if rows is None:
+            unreadable.append(h)
+            continue
+        for t, d, s in rows:
+            out.setdefault(t, []).append((h, d, db.STATUS_NAME.get(int(s), s)))
+    return out, unreadable
+
+
 def held_twice(ctx, tokens):
     """{token: [(node, DID, status)]} for each of `tokens` held under more than
     one DID across the pool and the faucet pair (a DID counts on the node that

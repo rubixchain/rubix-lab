@@ -15,7 +15,16 @@ A payment that moves a released whole token is refused "failed to get quorum DID
 for token T: tokenID T not found in quorum tokens": the check looks the token up
 in the CURRENT transaction's pledges instead of the pledge transaction's
 (core/consensus/checks.go:309). A split moves a new part, which has no unpledge
-entry, so it never meets the check.
+entry, so it never meets the check. Fixed in development by PR #769 (a0549cac),
+which also makes a node that syncs such a token take its owner from the last
+mint or transfer entry instead of the pledge or unpledge entry after it
+(core/sync.go applyTokenChainFromSync): after each of S4-S6 every node's row for
+T1 and T2 is read, and one naming A, B, C or Q2 - DIDs that never owned them -
+fails the step. The prs suite (test-plan/prs/) runs this case for that PR.
+
+When S4's 1 RBT goes through, Q is left with T2 alone and cannot pay 1.5: the
+faucet then gives Q one more token before S5, so T2 (the lower token_id) moves
+whole and the new token is split. S6 is not needed then.
 
     cd ../full-test
     python3 test_runner.py --cases unpledged --collect-versions
@@ -211,16 +220,18 @@ STEPS = {
          "accepted and credited to C; T1 and T2 Free under Q again, each chain's last entry 'unpledge'"),
         ("S4", "Q pays D 1 RBT (one whole token), Q2 signs",
          "Q pays D 1 RBT through Q2 - Rubix moves the whole token T1; on a refusal, the payer's (Q's), "
-         "Q2's and D's log for those seconds; record what Q and D hold",
-         "accepted and credited to D"),
+         "Q2's and D's log for those seconds; record what Q and D hold, and every node's row for T1 "
+         "and T2",
+         "accepted and credited to D; no node's row for T1 or T2 names A, B, C or Q2"),
         ("S5", "Q pays D 1.5 RBT (a whole token and half of another), Q2 signs",
-         "Q pays D 1.5 RBT through Q2 - Rubix takes both whole tokens, moves one and splits the "
-         "other; logs and holdings as S4",
-         "accepted and credited to D"),
+         "Q pays D 1.5 RBT through Q2 - Rubix takes two whole tokens, moves one and splits the "
+         "other (when S4 went through, the faucet first gives Q one more token: T2 moves whole, "
+         "the new one is split); logs, holdings and rows as S4",
+         "as S4"),
         ("S6", "Q pays D 0.5 RBT (half a token), Q2 signs",
-         "Q pays D 0.5 RBT through Q2 - Rubix splits a whole token and moves the new half; logs and "
-         "holdings as S4",
-         "accepted and credited to D"),
+         "Q pays D 0.5 RBT through Q2 - Rubix splits a whole token and moves the new half; logs, "
+         "holdings and rows as S4",
+         "as S4"),
     ],
 }
 
@@ -354,12 +365,38 @@ def unpledged_whole_token(ctx, ci):
         picked = sorted(t for t, _c in nxt)
         return picked == Ts, "Q's next {} whole tokens are {}, not {}".format(TOKENS, picked, Ts)
 
+    never = {A["did"]: "A", B["did"]: "B", C["did"]: "C", Q2["did"]: "Q2"}
+
+    def owners(st, label):
+        """Every node's row for T1 and T2 (PR #769, core/sync.go
+        applyTokenChainFromSync): a node that syncs a token's chain takes the
+        owner from the last mint or transfer entry. Before, it took the DID of
+        the transaction behind a pledge or unpledge entry at the chain's end -
+        one that never owned the token."""
+        time.sleep(3)
+        rows, unreadable = kit_mod.rows_everywhere(ctx, Ts)
+        st.data.setdefault("rows_everywhere", {})[label] = dict((t, rows.get(t, [])) for t in Ts)
+        for t in Ts:
+            st.note("{} - every node's row for {}: {}".format(label, t, "; ".join(
+                "{} {} {}".format(kit_mod.short(h), never.get(d) or d[:16], s) for h, d, s in rows.get(t, []))
+                or "none"))
+        if unreadable:
+            st.note("{} - not readable: {}".format(label, ", ".join(kit_mod.short(h) for h in unreadable)))
+        wrong = [(t, h, never[d], s) for t in Ts for h, d, s in rows.get(t, []) if d in never]
+        p.setdefault("owner_wrong", []).extend(wrong)
+        st.check(not wrong, "{} row(s) for Q's tokens name a DID that never owned them, e.g. {} on {} "
+                            "names {} ({}) - the owner was taken from a pledge or unpledge entry "
+                            "(core/sync.go applyTokenChainFromSync)".format(
+                                len(wrong), *(wrong[0] if wrong else ("", "", "", ""))))
+
     def spend(amount, kind):
         def body(st):
             ok, why = kit.wire([Q], Q2)
             if not ok:
                 st.skip(why)
                 return
+            if p.get("topup") and amount == SPENDS[1][1]:
+                st.note(p["topup"])
             kit_mod.afford(Q2, amount)
             label = "Q pays D {} RBT, {} (Q2 signs)".format(amount, kind)
             ok, msg, _r = pay(st, Q, D, Q2, amount, label)
@@ -372,7 +409,21 @@ def unpledged_whole_token(ctx, ci):
             # holds now, and D's share of them
             holdings(st, "after " + label, [("Q's tokens", Q, False), ("Q", Q, True), ("D", D, False)],
                      follow, Q, Ts)
+            owners(st, "after " + label)
         return body
+
+    def top_up():
+        """S4 went through, so Q holds T2 alone (1 RBT) and cannot pay 1.5: the
+        faucet gives Q one more whole token. Its token_id is above T2's (the
+        faucet pays its lowest token_id first), so a 1.5 payment moves T2 whole
+        and splits the new token."""
+        ok, msg = rc.fund_did(Q["host"], Q["did"], 1)
+        if not ok:
+            return "the faucet could not give Q one more token for the 1.5 RBT payment: {}".format(msg)
+        _wait(lambda: holds_free(1.5)()[0], 60)
+        new = sorted(t for t, v, s in (_rows(Q) or []) if s == "Free" and t not in Ts)
+        return "S4 went through, so the faucet gave Q one more token ({}) for the 1.5 RBT payment: T2 ({}) " \
+               "moves whole, the new token is split".format(", ".join(new) or "not seen yet", Ts[-1])
 
     def holds_free(amount):
         def check():
@@ -385,9 +436,13 @@ def unpledged_whole_token(ctx, ci):
                                         "- S3 did not get there")
     p["spent"] = {}
     for i, (sid, amount, kind) in enumerate(SPENDS):
-        # When the 1 RBT payment goes through (no bug), Q is left with 1 RBT and
-        # cannot pay 1.5: that step is then not needed for the answer.
-        optional = i > 0 and p["spent"].get(SPENDS[0][1]) == "accepted"
+        # When the 1 RBT payment goes through (no bug), Q is left with T2 alone:
+        # the faucet gives it one more token so the 1.5 payment can still move
+        # T2 whole (PR #769's fix), and the 0.5 payment is not needed.
+        first_ok = p["spent"].get(SPENDS[0][1]) == "accepted"
+        if i == 1 and first_ok:
+            p["topup"] = top_up()
+        optional = i == 2 and first_ok
         p.setdefault("spend_steps", []).append((amount, run.step(
             sid, spend(amount, kind), nodes=[Q, D, Q2], must_accept=True, required=not optional,
             require=[back, holds_free(amount)] + ([next_are_q_tokens] if i == 0 else []))))
@@ -398,6 +453,10 @@ def unpledged_whole_token(ctx, ci):
     passed, actual, note = run.verdict(passed="the released tokens were spent like any other")
     allowed = "; ".join("{} RBT: {}".format(a, p["spent"].get(a) or "not run - " + s.summary[:160])
                         for a, s in p["spend_steps"])
+    if p.get("owner_wrong"):
+        t, h, name, s = p["owner_wrong"][0]
+        allowed += "; {} node row(s) for Q's tokens name a DID that never owned them, e.g. {} on {} names " \
+                   "{}".format(len(p["owner_wrong"]), t, kit_mod.short(h), name)
     spends = [s for _a, s in p["spend_steps"]]
     if any(s.outcome == steps.WRONG for s in spends):
         actual = "REPRODUCED - from Q's released tokens: " + allowed

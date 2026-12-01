@@ -261,6 +261,29 @@ REMOTE
     return 1
   fi
 
+  # From development 314ee14e (PR #762) the API binds to [server] host in
+  # config.toml, and a node whose config has no [server] section adds one with
+  # host = "localhost" itself - the controller could then reach no node. So
+  # every config gets host = "0.0.0.0" before the new binary starts. Older
+  # builds ignore the section (the TOML decoder skips unknown tables).
+  if ! ssh_run "$TARGET" "${slots[@]}" <<'REMOTE'
+set -e
+for s in "$@"; do
+  cfg=~/Desktop/rubix/rubix-lab/nodes/node$s/config.toml
+  have="$(awk '/^[ \t]*\[/ {sec=$0} sec ~ /^[ \t]*\[server\]/ && /^[ \t]*host[ \t]*=/ {print; exit}' "$cfg")"
+  case "$have" in *'"0.0.0.0"'*) continue ;; esac
+  awk '/^[ \t]*\[/ {skip = ($0 ~ /^[ \t]*\[server\][ \t]*$/)} !skip {print}' "$cfg" > "$cfg.new"
+  printf '\n[server]\nhost = "0.0.0.0"\n' >> "$cfg.new"
+  mv "$cfg.new" "$cfg"
+  echo "   node$s: config.toml [server] host = \"0.0.0.0\""
+done
+REMOTE
+  then
+    echo "-- ERROR: could not set [server] host in config.toml - starting the nodes as they are."
+    ssh_run "$TARGET" start "${slots[@]}" <<<"$UNITS_SCRIPT" || true
+    return 1
+  fi
+
   echo "-- starting ${#slots[@]} node(s)"
   ssh_run "$TARGET" start "${slots[@]}" <<<"$UNITS_SCRIPT" || echo "-- WARNING: a start command failed"
 
