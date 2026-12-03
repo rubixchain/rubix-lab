@@ -982,12 +982,15 @@ class CatalogueReport:
             status, ci.test_id, elapsed, actual, ("  -- " + note) if note else ""))
         return status
 
-    def save(self, asset, meta, timing_ids, title=None):
+    def save(self, asset, meta, timing_ids, title=None, evidence=None, info=None):
+        """evidence: {test_id: the case's DB evidence, with its steps}; info:
+        {test_id: {"purpose", "steps"}} from the case module - the PDF shows
+        every step from them (report_builder)."""
         paths = rc.new_report_paths("catalogue_{}".format(asset), ("pdf", "json"))
-        report_builder.build_json(paths["json"], meta, self.rows)
+        report_builder.build_json(paths["json"], meta, self.rows, evidence)
         pdf_ok = report_builder.build_pdf(
-            paths["pdf"], title or "Rubix Lab - {} Catalogue Run".format(asset.upper()),
-            meta, self.rows, timing_ids)
+            paths["pdf"], title or "Rubix Lab - {} run".format(asset),
+            meta, self.rows, timing_ids, evidence=evidence, info=info)
 
         p = sum(1 for r in self.rows if r["status"] == "PASS")
         f = sum(1 for r in self.rows if r["status"] == "FAIL")
@@ -1000,7 +1003,7 @@ class CatalogueReport:
             print("FAILED: {}".format(
                 ", ".join(r["test_id"] for r in self.rows if r["status"] == "FAIL")))
         if s:
-            print("SKIPPED (not attempted, reason in the report's Note column): {}".format(
+            print("SKIPPED (not attempted, reason in the report's case section): {}".format(
                 ", ".join(r["test_id"] for r in self.rows if r["status"] == "SKIP")))
         print("\nJSON: {}".format(paths["json"]))
         if pdf_ok:
@@ -1785,8 +1788,10 @@ def main():
     for line in ledger_lines:
         print(line)
 
+    meta["faucet"] = {"did": rc.FAUCET_DID, "quorum_did": rc.FAUCET_QUORUM_DID}
     report_json, report_pdf = report.save(args.report_name or args.cases.replace(",", "-"),
-                                          meta, timing_ids, getattr(module, "REPORT_TITLE", None))
+                                          meta, timing_ids, getattr(module, "REPORT_TITLE", None),
+                                          evidence=by_case, info=report_builder.module_info(module))
     print("Log : {}".format(log_path))
     run_events.run_done(report.rows, duration, report_json, report_pdf, ev_path, log_path,
                         ledger_lines, reasons, disagreed, known)

@@ -74,6 +74,7 @@ TOKEN STATUS VALUES
         8 Burnt         9 BurntForFT   10 Deployed     11 Executed
 """
 
+import json
 import sys
 
 DB_PORT = 5433          # node_index 0; a node's database is 5433 + node_index
@@ -710,6 +711,93 @@ def transaction_participants(host, tx_id, port=DB_PORT):
     if not rows:
         return None, None
     return rows[0][0], rows[0][1]
+
+
+def _tokens_of(items):
+    return [{"id": t.get("tokenId") or "", "value": float(t.get("tokenValue") or 0),
+             "previous_tx": t.get("previousTransactionID") or ""}
+            for t in (items or []) if isinstance(t, dict)]
+
+
+def token_kind(value, parent):
+    """"whole token" / "part of <parent>" / "part" - how a report names an RBT
+    token. A part is a split piece of a whole token (core/parts/parts.go);
+    its row keeps the parent's ID in parent_token_id."""
+    if parent:
+        return "part of " + parent
+    return "whole token" if abs(float(value) - 1.0) < 1e-9 else "part"
+
+
+def tx_details(host, tx_ids, port=DB_PORT):
+    """{tx_id: what this node recorded for the transaction}, read from the
+    `transactions` row's info JSON (types/models/transaction_info.go
+    TransactionInfo: initiator, owner, epoch, memo, tokens.rbt/nft/ft/
+    smartContract = [{tokenId, previousTransactionID, tokenValue}],
+    committedTokens = RBT committed to a contract, quorums = [{did, tokens}] -
+    the tokens each quorum pledged), its created_at, and each RBT token's row
+    here in `tokens` (value, parent_token_id, status now). So a report can say
+    which tokens a payment used, whole or part, which previous transaction each
+    came from, and what the quorum pledged for it."""
+    ids = sorted(set(t for t in tx_ids if t))
+    if not ids:
+        return {}
+    rows = query(host, "SELECT id, info::text, created_at FROM transactions WHERE id = ANY(%s)",
+                 (ids,), port)
+    out, rbt_ids = {}, set()
+    for tx_id, info, created in rows:
+        try:
+            info = json.loads(info) if isinstance(info, str) else (info or {})
+        except ValueError:
+            info = {}
+        toks = info.get("tokens") or {}
+        d = {"initiator": info.get("initiator") or "", "owner": info.get("owner") or "",
+             "epoch": info.get("epoch"), "memo": info.get("memo") or "",
+             "recorded_at": str(created) if created is not None else "",
+             "rbt": _tokens_of(toks.get("rbt")), "nft": _tokens_of(toks.get("nft")),
+             "ft": _tokens_of(toks.get("ft")), "smart_contract": _tokens_of(toks.get("smartContract")),
+             "committed": _tokens_of(info.get("committedTokens")),
+             "quorums": [{"did": q.get("did") or "", "pledged": _tokens_of(q.get("tokens"))}
+                         for q in (info.get("quorums") or []) if isinstance(q, dict)]}
+        out[tx_id] = d
+        rbt_ids.update(t["id"] for t in d["rbt"] + d["committed"] if t["id"])
+    if rbt_ids:
+        here = dict((t, (pid or "", float(v), int(st))) for t, pid, v, st in query(
+            host, "SELECT token_id, COALESCE(parent_token_id, ''), token_value, token_status FROM tokens "
+                  "WHERE token_id = ANY(%s)", (sorted(rbt_ids),), port))
+        for d in out.values():
+            for t in d["rbt"] + d["committed"]:
+                pid, v, st = here.get(t["id"], ("", t["value"], None))
+                t["parent"] = pid
+                t["kind"] = token_kind(t["value"], pid)
+                t["status_here_now"] = STATUS_NAME.get(st, st) if st is not None else "no row here"
+    return out
+
+
+def explain_diff(d, before, after, limit=60):
+    """The diff of one DID's rows in plain lines, token by token: rows created
+    (value, whole or part of which parent, status), rows gone, status changes,
+    chain entries added, token_denom counters moved. At most `limit` lines."""
+    lines = []
+    b, a = before.get("tokens", {}), after.get("tokens", {})
+
+    def what(t, row):
+        return "{} ({:g} RBT, {})".format(t, row["value"], token_kind(row["value"], row.get("parent")))
+    for t, row in sorted(d["created"].items()):
+        lines.append("new row {}: {}".format(what(t, row), STATUS_NAME.get(row["status"], row["status"])))
+    for t, row in sorted(d["removed"].items()):
+        lines.append("row {} gone from this node (was {})".format(
+            what(t, row), STATUS_NAME.get(row["status"], row["status"])))
+    for t, (o, n) in sorted(d["status_changed"].items()):
+        lines.append("{}: {} -> {}".format(what(t, a.get(t) or b.get(t)),
+                                          STATUS_NAME.get(o, o), STATUS_NAME.get(n, n)))
+    for t, (o, n) in sorted(d["chain_grew"].items()):
+        if t not in d["created"]:
+            lines.append("{}: its chain {:+d} entr{} (now {})".format(t, n - o, "y" if abs(n - o) == 1 else "ies", n))
+    for v, moved in sorted(d.get("denom", {}).items()):
+        lines.append("token_denom counter for {:g} RBT: {:+d}".format(v, moved))
+    if len(lines) > limit:
+        lines = lines[:limit] + ["... and {} more line(s)".format(len(lines) - limit)]
+    return lines
 
 
 # ---------------------------------------------------------------------------

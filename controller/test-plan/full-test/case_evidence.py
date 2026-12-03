@@ -306,12 +306,34 @@ def _plain_invariant(problem):
     return problem[:120]
 
 
+# What each database check read, in plain words - in the evidence and the PDF.
+CHECK_HOW = {
+    "db": "read every participant's rows in `tokens` and `tokenchain` on its own node before the "
+          "case and after it",
+    "persisted": "each accepted transaction's ID looked up in `transactions` on the sender's node, and a "
+                 "`transaction_units` row crediting the receiver's DID looked up on the receiver's node",
+    "conserved": "each participant's held RBT (its `tokens` rows Free, Locked, Committed, Pledged, "
+                 "QuorumPledged, BurntForFT) summed before and after; the change compared with what came "
+                 "in and went out in the case's transactions",
+    "no_locks": "each participant's Locked RBT rows in `tokens` compared before and after",
+    "rows_valid": "every changed row checked: a new token has a `tokenchain` row, its value is a legal "
+                  "token value (1, 0.5, 0.1, 0.05, 0.01, 0.005, 0.001), a split parent is no longer Free, "
+                  "no value changed in place, the `token_denom` counters moved with the Free rows",
+    "fullnode": "each accepted transaction looked up on every fullnode: `fullnode_transactions` "
+                "(accepted) and `fullnode_invalid_transactions` (rejected, with the reason)",
+}
+
+
 def finish(tid, unit, state, result):
     """Run the checks. Returns (result, evidence). The note it writes is plain
     language; the exact readings go into the evidence file."""
     parts = participants(unit)
     labels = role_labels(unit)
+    # The name the case gave a DID it named itself (Q, A (payer), H3 (holder)):
+    # the host's label alone gives two DIDs of one node the same name.
+    named = {}
     for role, e, snap in JOINED.pop(tid, []):
+        named.setdefault(e["did"], role)
         if all(p["did"] != e["did"] for _r, p in parts):
             parts.append((role, e))
             labels.setdefault(e["host"], role)
@@ -324,14 +346,14 @@ def finish(tid, unit, state, result):
             state["before"][e["did"]] = snap
     dids = set(e["did"] for _r, e in parts)
     host_of = dict((e["did"], e["host"]) for _r, e in parts)
-    role_of = dict((d, labels.get(h, h)) for d, h in host_of.items())
+    role_of = dict((d, named.get(d) or labels.get(h, h)) for d, h in host_of.items())
     ops = [o for o in rc.OPS[state["op_index"]:]
            if o["initiator"] in dids or o["owner"] in dids]
 
     evidence = {
         "case": tid, "unit": unit.name,
-        "participants": [{"role": labels.get(e["host"], r), "host": e["host"], "did": e["did"]}
-                         for r, e in parts],
+        "participants": [{"role": named.get(e["did"]) or labels.get(e["host"], r), "host": e["host"],
+                          "did": e["did"]} for r, e in parts],
         "operations": ops, "wallets": {}, "checks": [],
     }
     checks = evidence["checks"]
@@ -387,11 +409,14 @@ def finish(tid, unit, state, result):
     readable = [d for d in dids if state["before"].get(d) and after.get(d)]
     for d in readable:
         b, a = state["before"][d], after[d]
+        d_ = db.diff(b, a)
         evidence["wallets"][d] = {
             "role": role_of[d], "host": host_of[d],
             "before": dict((k, round(v, 3)) for k, v in b["totals"].items()),
             "after": dict((k, round(v, 3)) for k, v in a["totals"].items()),
-            "changes": db.describe_diff(db.diff(b, a)),
+            "changes": db.describe_diff(d_),
+            # Row by row: which token, its value, whole or part, status before -> after.
+            "rows": db.explain_diff(d_, b, a),
         }
 
     if readable and not unreadable:
@@ -450,6 +475,8 @@ def finish(tid, unit, state, result):
     fullnode = _fullnode_check(tx_ok)
     if fullnode:
         checks.append(fullnode)
+    for c in checks:
+        c.setdefault("how", CHECK_HOW.get(c["check"], ""))
 
     failed = [c for c in checks if c["ok"] is False and c["check"] in VERDICT_CHECKS]
 

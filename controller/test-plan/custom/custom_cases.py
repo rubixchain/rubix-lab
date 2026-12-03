@@ -745,8 +745,8 @@ class _Ops(object):
             went = sum(1 for r in mine if r[1])
             secs = [r[2] for r in mine if r[1] and r[2] is not None]
             if secs:
-                out.append("{} x{}: p50 {:.2f}s p95 {:.2f}s max {:.2f}s{}".format(
-                    kind, len(mine), ch.percentile(secs, 50), ch.percentile(secs, 95), max(secs),
+                out.append("{} x{}: each took {:.1f}-{:.1f}s{}".format(
+                    kind, len(mine), min(secs), max(secs),
                     "" if went == len(mine) else " ({} failed)".format(len(mine) - went)))
             else:
                 out.append("{} x{}: {} went through".format(kind, len(mine), went))

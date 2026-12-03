@@ -323,7 +323,23 @@ def _pace(did):
     return round(time.time() - started, 2), "timed out"
 
 
-def _log_op(host, action_path, body, status, message, result, waited=0.0, pacing=""):
+def _asset_ids(tokens):
+    """The NFT, contract and FT names a transaction request carries."""
+    out = []
+    for n in tokens.get("nft") or []:
+        if isinstance(n, dict):
+            out.append(("nft", n.get("nftId") or ("child of " + str(n.get("parentNFTId") or "")[:12])))
+    for s in tokens.get("smartContract") or []:
+        if isinstance(s, dict):
+            out.append(("smart_contract", s.get("smartContractId") or ""))
+    for f in tokens.get("ft") or []:
+        if isinstance(f, dict):
+            out.append(("ft", "{} x{}".format(f.get("ftName") or f.get("ft_name") or "FT",
+                                              f.get("numberOfFts") or f.get("ftCount") or "?")))
+    return out
+
+
+def _log_op(host, action_path, body, status, message, result, waited=0.0, pacing="", secs=None):
     if action_path not in (EP_TRANSACTION, EP_FT_MINT):
         return
     body = body or {}
@@ -333,6 +349,10 @@ def _log_op(host, action_path, body, status, message, result, waited=0.0, pacing
         rbt = float(tokens.get("rbt") or 0)
     except (TypeError, ValueError):
         rbt = 0.0
+    try:
+        assets = _asset_ids(tokens) if isinstance(tokens, dict) else []
+    except Exception:
+        assets = []
     entry = {
         "at": round(time.time(), 3),
         "kind": "tx" if action_path == EP_TRANSACTION else "ft_mint",
@@ -349,6 +369,11 @@ def _log_op(host, action_path, body, status, message, result, waited=0.0, pacing
         "txid": txid or "",
         "waited_for_fullnode": waited,
         "pacing": pacing,
+        # For the report: how long the call took, what it was for, which asset.
+        "secs": secs,
+        "memo": str(body.get("memo") or "")[:200],
+        "asset_ids": assets,
+        "transfer_ownership": bool(isinstance(tokens, dict) and tokens.get("transferNftOwnership")),
     }
     with _OPS_LOCK:
         OPS.append(entry)
@@ -376,13 +401,15 @@ def signed_action(host, action_path, body, port=DEFAULT_PORT, timeout=SIGNATURE_
             pacing = "paced"        # part of a burst whose first call waited
         with _OPS_LOCK:
             _IN_FLIGHT[initiator] = _IN_FLIGHT.get(initiator, 0) + 1
+    t0 = time.time()
     try:
         status, message, result = _signed_action(host, action_path, body, port, timeout)
     finally:
         if initiator:
             with _OPS_LOCK:
                 _IN_FLIGHT[initiator] -= 1
-    _log_op(host, action_path, body, status, message, result, waited, pacing)
+    _log_op(host, action_path, body, status, message, result, waited, pacing,
+            secs=round(time.time() - t0, 2))
     return status, message, result
 
 

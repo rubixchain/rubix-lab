@@ -352,6 +352,10 @@ class CaseRun(object):
             raise KeyError("{} {} is not in the case's STEPS".format(self.case, sid))
         d = self.defs[sid]
         st = Step(self.case, "{} {}".format(sid, label).strip(), d[1], d[3])
+        st.does = d[2]
+        # From here: the step's calls include its set-up's (kit set_up runs in
+        # `require` - faucet top-ups, wallets emptied) - the report lists them.
+        st.op_index = len(rc.OPS)
         st.required = required
         budget = budget or self.budget
         # A unit quorum whose node restarted during an earlier step lost its
@@ -418,7 +422,7 @@ class CaseRun(object):
             return self._done(st, {})
         before = snapshot(entries)
         op_index = len(rc.OPS)
-        t0 = time.time()
+        t0 = st.started = time.time()
         try:
             body(st)
         except Exception as e:
@@ -613,10 +617,7 @@ class CaseRun(object):
                     for m, s in machines.items() if s.get("ceilings")]
 
         n, ok_n = len([o for o in st.ops if not o["aside"]]), len(st.accepted)
-        secs = [o["secs"] for o in st.accepted if o["secs"] is not None]
-        timing = " in p50 {:.1f}s p95 {:.1f}s max {:.1f}s".format(
-            _pct(secs, 50), _pct(secs, 95), max(secs)) if secs else ""
-        bits = ["{}/{} accepted{}".format(ok_n, n, timing)] if st.ops else []
+        bits = ["{} of {} accepted".format(ok_n, n)] if st.ops else []
         if refused and not unclear and not late and not must_accept:
             bits.append("{} refused {}: {}".format(len(refused), "as expected" if expect_refusal
                                                    else "gently", _group(o["reason"] for o in refused)))
@@ -651,10 +652,95 @@ class CaseRun(object):
                           "refusals": dict((k, len([o for o in refused if o.get("kind") == k]))
                                            for k in ("stated", "unclear", "late"))})
 
+    def _case_dids(self):
+        """Every DID this case uses: the unit's seats and their nodes' DIDs, and
+        the ones the case named itself (case_evidence.join). Empty = the case
+        names none (it reads the whole fleet)."""
+        ds = set()
+        seats = (list(self.ctx.senders or []) + list(self.ctx.receivers or []) +
+                 list(getattr(self.ctx, "quorum_hosts", None) or []))
+        for e in seats + [e for _r, e, _s in case_evidence.JOINED.get(self.case, [])]:
+            ds.add(e["did"])
+            ds.update(e.get("dids") or ())
+        return ds
+
+    def _calls(self, st):
+        """Every transaction call Rubix answered during the step (rc.OPS, only
+        this case's DIDs - other units may run at the same time), each with:
+        for an accepted one, what the sender's node recorded for it
+        (db.tx_details: the tokens sent, whole or part, each one's previous
+        transaction, what the quorum pledged) and whether the receiver was
+        credited (db.received: a transaction_units row for its DID); for a
+        refused one, Rubix's reason and where in Rubix it was refused
+        (rubix_reasons: sender or quorum, which stage, which code)."""
+        import rubix_reasons
+        mine = self._case_dids()
+        ops = [o for o in rc.OPS[st.op_index:]
+               if not mine or o.get("initiator") in mine or o.get("owner") in mine]
+        calls = []
+        for i, o in enumerate(ops, 1):
+            c = {"n": i, "at": o.get("at"), "secs": o.get("secs"), "node": o.get("host"),
+                 "from": o.get("initiator") or "", "to": o.get("owner") or "",
+                 "rbt": o.get("rbt") or 0, "assets": o.get("asset_ids") or [],
+                 "ownership": o.get("transfer_ownership"), "memo": o.get("memo") or "",
+                 "kind": o.get("kind"), "accepted": bool(o.get("status")), "txid": o.get("txid") or ""}
+            if not c["accepted"]:
+                c["reason"] = node_reason(o.get("message"))
+                c["where"] = rubix_reasons.classify(c["reason"])
+            calls.append(c)
+        by_node = {}
+        for c in calls:
+            if c["accepted"] and c["txid"] and c["node"]:
+                by_node.setdefault(c["node"], []).append(c["txid"])
+        def read(item):
+            h, ids = item
+            try:
+                return db.tx_details(h, ids)
+            except Exception as e:
+                return dict((t, {"error": "{}: {}".format(type(e).__name__, e)}) for t in ids)
+        details = {}
+        if by_node:
+            with ThreadPoolExecutor(max_workers=min(32, len(by_node))) as ex:
+                for got in ex.map(read, sorted(by_node.items())):
+                    details.update(got)
+        joined = dict((e["did"], e["host"]) for _r, e, _s in case_evidence.JOINED.get(self.case, []))
+        credit = {}
+        for c in calls:
+            to_host = self.host_of.get(c["to"]) or joined.get(c["to"])
+            if c["accepted"] and c["txid"] and c["to"] and c["to"] != c["from"] and to_host:
+                c["to_node"] = to_host
+                credit.setdefault(to_host, set()).add((c["txid"], c["to"]))
+
+        def got_credit(item):
+            h, pairs = item
+            try:
+                return set(db.received(h, sorted(pairs)))
+            except Exception:
+                return set()
+        credited = set()
+        if credit:
+            with ThreadPoolExecutor(max_workers=min(32, len(credit))) as ex:
+                for got in ex.map(got_credit, sorted(credit.items())):
+                    credited |= got
+        for c in calls:
+            if c["txid"] in details:
+                c["db"] = details[c["txid"]]
+            if c.get("to_node"):
+                c["credited"] = (c["txid"], c["to"]) in credited
+        return calls
+
     def _done(self, st, machines):
         if st.not_run:
             st.outcome, st.summary = NOT_RUN, st.not_run
+        calls = []
+        if getattr(st, "op_index", None) is not None:
+            try:
+                calls = self._calls(st)
+            except Exception as e:
+                st.record["calls_error"] = "{}: {}".format(type(e).__name__, e)
         st.record.update({
+            "does": getattr(st, "does", ""), "notes": list(st.notes), "calls": calls,
+            "started": getattr(st, "started", None),
             "id": st.sid, "title": st.title, "expect": st.expect, "outcome": st.outcome,
             "summary": st.summary, "seconds": st.seconds, "data": st.data,
             "ops": [dict((k, o.get(k)) for k in ("ok", "reason", "secs", "txid", "to", "aside", "kind"))
