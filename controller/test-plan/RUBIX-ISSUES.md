@@ -21,15 +21,15 @@ failing on the fleet.
 
 | ID | Issue | Status | Last seen |
 |---|---|---|---|
-| R-01 | Concurrent pledges/splits on one DID deadlock on `token_denom` | CONFIRMED | 2026-11-05 |
+| R-01 | Concurrent pledges/splits on one DID deadlock on `token_denom` | CONFIRMED, still on development a0549cac (WALLET-PREP 12 of 30, FT-01 S5/S6) | 2026-12-03 |
 | R-02 | `token_denom` counter left wrong after a failed pledge | CONFIRMED | 2026-11-05 |
-| R-03 | Rubix nodes grow with large transactions until the kernel kills them | SUSPECTED cause | 2026-11-05 |
-| R-04 | A quorum killed mid-transfer leaves the sender's token stuck | CONFIRMED (three times) | 2026-11-05 |
+| R-03 | Rubix nodes grow with large transactions until the kernel kills them | SUSPECTED cause; seen again on a0549cac (WALLET-01's quorum .108 restarted after its 1,000 RBT transfer, .108 at 3.8% memory; the faucet quorum restarted 8 times by the lab at 4.2-6.3 GB) | 2026-12-03 |
+| R-04 | A quorum killed mid-transfer leaves the sender's token stuck | CONFIRMED (four times), still on a0549cac (FAIL-01 S4: token 60001_195733 refused at S4-S7) | 2026-12-03 |
 | R-05 | A quorum holding exactly the value is refused (float compare) | CONFIRMED (twice) | 2026-11-03 |
 | R-06 | Transfer reports success, receiver never gets the tokens | CONFIRMED | 2026-11-05 |
-| R-07 | NFT and contract chains fork on simultaneous executes | CONFIRMED, still on development a0549cac | 2026-12-01 |
+| R-07 | NFT and contract chains fork on simultaneous executes | CONFIRMED, still on development a0549cac (12-03: 3 NFTs and 3 contracts forked at position 6) | 2026-12-03 |
 | R-08 | A former quorum cannot spend tokens it pledged | FIXED by PR #769, retested on the fleet | 2026-12-01 |
-| R-09 | Failures leave tokens Locked | CONFIRMED | 2026-11-05 |
+| R-09 | Failures leave tokens Locked | CONFIRMED, still on a0549cac (FT-01 S5: 1,300 FT left Locked on each of .141, .121, .130) | 2026-12-03 |
 | R-10 | After an IPFS auto-restart the node is deaf | CONFIRMED | 2026-11-05 |
 | R-11 | One node's shutdown kills every IPFS on the machine | CONFIRMED (2 of 8 neighbours) | 2026-11-13 |
 | R-12 | Peer requests swallow connection failures | CONFIRMED | 2026-11-05 |
@@ -55,6 +55,7 @@ failing on the fleet.
 | R-32 | A transfer recorded by the receiver's node but never credited to the receiver | CONFIRMED (data, code path, log) | 2026-11-06 |
 | R-33 | A quorum refuses a token "chain mismatch after sync" with no kill involved | SUSPECTED, 780 tokens measured | 2026-11-06 |
 | R-34 | One RBT counted on two wallets after concurrent sends on one machine | SUSPECTED, tokens found | 2026-11-06 |
+| R-35 | A quorum's pledge for a payment that failed after signing is never released | SUSPECTED, code path (c7a9bd05); lab check built, not run | 2026-12-07 |
 
 **First run 2026-11-13** (report `catalogue_issues_2026-11-13_17-22-41`, on
 9ccac171): REPRODUCED R-25 + R-15 (QUORUM-SETUP), R-20 (CLOCK-EDGE, 1 refusal
@@ -205,6 +206,19 @@ only on tokens with a broken chain, which the checks never use).
   transfer, plus .111 (13.2 GB), .116 (5.6 GB), .121 (five kills, 2.6-5.1 GB).
   A normal node uses ~50 MB to 0.5 GB. The faucet quorum signs no test
   transfer; it grows from the fleet's traffic.
+- **Lead for the O(N^2), read 2026-12-07 (c7a9bd05, not proven):** a quorum - and
+  a receiver - that has never seen a token asks the sender for its chain
+  (`TokenChainIntegrityCheck`, `core/consensus/checks.go:805-960`; `SendTokens`,
+  `core/transaction.go:781-790`). The sender answers every requested token in
+  ONE response (30 s, `core/sync.go:283`) with every chain entry's WHOLE
+  `transactions` row, `info` included - and `info` lists every token and every
+  pledged token of that transaction (`SyncTransactionChain`, `core/sync.go:36-83`).
+  The receiving side unmarshals that `info` once per entry per token
+  (`applyTokenChainFromSync`, `core/sync.go:575-600`). N tokens that arrived
+  together in one N-token transfer (a faucet chunk, a 1,000-RBT payment) carry N
+  copies of an N-token `info`: N x N. Lab check: `chain/` HISTORY-SIZE (the same
+  250 tokens' worth with heavy and light histories, memory of quorum, payer and
+  payee).
 - **Likely cause (not proven, no pprof in the build):** `types/pubsub.go:173`
   starts one goroutine per published message with no limit
   (`go ps.invokeCallback(...)`). On a node with a quorum set up, each one runs
@@ -247,9 +261,17 @@ only on tokens with a broken chain, which the checks never use).
   ordinary transfer had gone through before the kills.
 - **Cause:** the quorum writes the in-flight transaction into its token chain
   before consensus completes, and nothing undoes it when the transaction never
-  completes. Where it writes it has not been located yet. The same leftover
-  without any kill is R-33: on 2026-11-06, 451 tokens had such an entry on
-  .110:20000 alone.
+  completes. **Located 2026-12-07 (c7a9bd05):** `PledgeV2` (`core/pledge_v2.go:241-281`)
+  inserts a `transfer` entry for every transferred token into the quorum's
+  `tokenchain`, in the same database transaction as its pledge, while the quorum
+  signs - before the sender has saved anything. No code path removes it (no
+  pledge rollback exists), and it does not move the quorum's `tokens` row with
+  it (the frozen row of R-32). ANY failure after signing leaves it - a kill, the
+  sender's own post-consensus save failing (`core/transaction.go:439-451`, e.g. an
+  R-01 deadlock), a lost consensus reply. The same leftover without any kill is
+  R-33: on 2026-11-06, 451 tokens had such an entry on .110:20000 alone.
+  Lab check: `chain/` FAIL-AFTER-SIGNING (makes the sender's save fail with a
+  table lock, no kill).
 - **Fix needed:** write the quorum's chain entry only after consensus completes;
   or, on startup and in the sync, drop a latest entry whose transaction the
   initiator does not have. The sync must not skip when its own latest entry is
@@ -940,6 +962,27 @@ only on tokens with a broken chain, which the checks never use).
 - **Confirm with:** for each token, read its `tokenchain` rows on the refusing
   quorum and on the sender; find the quorum's latest transaction (which one, did
   it complete, who holds it).
+
+## H. Found 2026-12-07, by reading the token-chain code (c7a9bd05)
+
+### R-35 A quorum's pledge for a payment that failed after signing is never released
+- **Code path (not yet seen on the fleet):** while signing, `PledgeV2` sets the
+  quorum's pledged tokens Pledged under the payment's transaction X and queues
+  an `unpledge_sequence_info` row for X (`core/pledge_v2.go:162-190, :322`). A
+  pledge is released only when a later published transaction names X as a
+  token's PREVIOUS transaction (`CallBackQuorumUnpledge`, `core/callback.go:42-50`;
+  `CheckTxnsPresentInUnpledgeSequenceInfo`, `core/wallet/pledge.go:490-528`). When
+  the payment fails after signing (R-04's paths), X is in no token's real chain,
+  so no transaction ever names it: the quorum's RBT stays Pledged for good.
+- **Also from the same write (R-04):** the token cannot go through that quorum
+  again, and a later payment of the token to any DID on the quorum's node meets
+  the quorum's copy as a fork (`core/sync.go:318-325` logs "FORK DETECTED" and
+  goes on) and is refused at receipt - reported done, held by nobody (R-32's
+  shape, R-06).
+- **Fix needed:** write the quorum's chain entry and its pledge only after the
+  sender confirms, or undo both when consensus does not complete (a sweep at
+  startup and on a timeout, like `STARTUP_LOCK_SWEEP`).
+- **Confirm with:** `chain/` FAIL-AFTER-SIGNING S2-S6 (`test_runner.py --cases chain`).
 
 ## G. Found 2026-11-05
 

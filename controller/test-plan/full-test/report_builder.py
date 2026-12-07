@@ -330,6 +330,13 @@ def decided_by(status, steps, names):
     if status == "FAIL" and bad:
         out = []
         for s in bad:
+            # A case may say in one sentence what the step found (data "finding",
+            # chain/chain_cases.py) - plainer than the first of its checks.
+            finding = (s.get("data") or {}).get("finding")
+            if finding:
+                out.append("{} ({}) {}: {}".format(s.get("id"), s.get("title"), s.get("outcome"),
+                                                  tidy(finding, names)))
+                continue
             why = ((s.get("wrong") or []) + (s.get("damage") or []) + [s.get("summary") or ""])[0]
             ref = [c for c in s.get("calls") or [] if not c.get("accepted")]
             if ref and "refused" in why:

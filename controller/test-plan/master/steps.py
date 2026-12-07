@@ -123,10 +123,20 @@ def _short(host):
     return "." + str(host).split(".")[-1]
 
 
+def clip(text, n):
+    """`text` cut to about n characters at a word boundary, marked "..." - a
+    reason cut mid-word ("from A: l") reads as garbage in the report."""
+    text = str(text or "")
+    if len(text) <= n:
+        return text
+    cut = text[:n].rsplit(" ", 1)[0].rstrip(" ,;:-")
+    return (cut or text[:n]) + " ..."
+
+
 def _group(texts, top=3):
     counts = {}
     for t in texts:
-        t = (t or "(no reason given)")[:140]
+        t = clip(t or "(no reason given)", 140)
         counts[t] = counts.get(t, 0) + 1
     ranked = sorted(counts.items(), key=lambda kv: -kv[1])
     return "; ".join("{}x {}".format(n, t) for t, n in ranked[:top])
@@ -428,9 +438,8 @@ class CaseRun(object):
         except Exception as e:
             st.not_run = st.not_run or "the lab's own code failed: {}: {}".format(type(e).__name__, e)
         st.seconds = round(time.time() - t0, 1)
-        machines = w.stop() if w else {}
         if st.not_run:
-            return self._done(st, machines)
+            return self._done(st, w.stop() if w else {})
         undelivered = self._undelivered(st) if deliver else []
         after = self._settle(entries, before)
         flows = [o for o in rc.OPS[op_index:] if o.get("kind") == "tx" and o.get("status")]
@@ -454,6 +463,13 @@ class CaseRun(object):
                 st.data["probe_undelivered"] = [t for _h, t in lost]
                 st.note("the ordinary transfer afterwards was reported done in {:.1f}s but never "
                         "reached the receiver".format(recovered[2]))
+        # The machines are watched until the step has also waited for delivery,
+        # locks and its probe, not only through its calls: on 2026-12-03
+        # WALLET-01's quorum (.108) restarted while S1's 1,000 RBT transfer was
+        # being delivered - after the watch had stopped and before the next step's
+        # began - so no step saw it, the quorum was not set up again, and the
+        # 2,000 RBT rung's "Quorum is not setup" read as a gentle limit.
+        machines = w.stop() if w else {}
         for h in restarts:
             m, idx = h.rsplit(":", 1)[0], int(h.rsplit(":", 1)[1]) - 20000
             for s, i in (w.slots.get(m, []) if w else []):
@@ -551,6 +567,13 @@ class CaseRun(object):
         if late:
             damage.append("{} refusal(s) came only after {}s or more (the longest {:.0f}s)".format(
                 len(late), budget, max(o["secs"] or 0 for o in late)))
+        # The lab sets every quorum up before it is used, and the setup lives in
+        # the node's memory: "Quorum is not setup" means that node restarted
+        # since - a crash, never a limit (WALLET-01's 2,000 RBT rung, 2026-12-03).
+        unset = [o for o in refused if "Quorum is not setup" in (o["reason"] or "")]
+        if unset:
+            damage.append("{} refused \"Quorum is not setup\": the quorum's node had restarted "
+                          "since the lab set it up (the setup is held in memory)".format(len(unset)))
         if expect_refusal and st.accepted:
             wrong.append("{} operation(s) accepted that should have been refused".format(
                 len(st.accepted)))
@@ -654,8 +677,12 @@ class CaseRun(object):
 
     def _case_dids(self):
         """Every DID this case uses: the unit's seats and their nodes' DIDs, and
-        the ones the case named itself (case_evidence.join). Empty = the case
-        names none (it reads the whole fleet)."""
+        the ones the case named itself (case_evidence.join). Empty = every
+        call counts: the unit runs alone (LOAD-01, RACE-02, FAIL-01 send from
+        fleet DIDs outside their seats - on 2026-12-03 LOAD-01's 10-500 rungs
+        listed no call), or the case names no DID."""
+        if getattr(self.ctx, "alone", False):
+            return set()
         ds = set()
         seats = (list(self.ctx.senders or []) + list(self.ctx.receivers or []) +
                  list(getattr(self.ctx, "quorum_hosts", None) or []))
@@ -765,12 +792,12 @@ class CaseRun(object):
         ran = [s for s in self.steps if s.outcome != NOT_RUN]
         bad = [s for s in self.steps if s.outcome in (WRONG, DAMAGE)]
         if bad:
-            return False, "; ".join("{} {}: {}".format(s.sid, s.outcome, s.summary[:220])
+            return False, "; ".join("{} {}: {}".format(s.sid, s.outcome, clip(s.summary, 220))
                                     for s in bad[:3]), note
         hw = [s for s in self.steps if s.outcome == HARDWARE]
         if hw:
             return SKIP, "INCONCLUSIVE - a machine ran out, not necessarily Rubix: " + "; ".join(
-                "{}: {}".format(s.sid, s.summary[:200]) for s in hw[:2]), note
+                "{}: {}".format(s.sid, clip(s.summary, 200)) for s in hw[:2]), note
         missing = [s for s in self.steps if s.outcome == NOT_RUN and getattr(s, "required", True)]
         if missing or not ran:
             first = (missing or self.steps or [None])[0]
@@ -780,7 +807,7 @@ class CaseRun(object):
         text = passed or "all {} step(s) held".format(len(ran))
         if limits:
             text += "; {} at {}: {}".format(limit or "Rubix reached its limit and refused gently",
-                                            limits[0].sid, limits[0].summary[:200])
+                                            limits[0].sid, clip(limits[0].summary, 200))
         return True, text, note
 
     def outcome_of(self, sid_prefix):

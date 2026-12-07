@@ -34,8 +34,10 @@ import steps
 SKIP = "SKIP"
 
 # Senders the QCAP-01 unit takes; rungs above this use a second DID on the same
-# nodes (labelled so). 220 senders + 1 quorum fit the 234-node pool.
-QCAP_SENDERS = 220
+# nodes (labelled so). 200 senders + 1 quorum fit the 216-node pool (24
+# machines, .135/.136 out) with room for nodes a run leaves out (deaf, clock);
+# 220 skipped QCAP-01 on 2026-12-03 ("needs 221 nodes; the pool has 216").
+QCAP_SENDERS = 200
 
 # Kept for older callers; the markers live in case_helpers.
 NOT_THE_QUORUM = ch.SENDERS_OWN_TOKENS

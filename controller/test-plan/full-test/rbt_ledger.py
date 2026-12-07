@@ -96,11 +96,14 @@ def _tx_info(host, tx_ids):
 
 def account(members, minted=MINTED, workers=32):
     """members: {node host (ip:api_port): [the DIDs it hosts]}. Returns
-        held, not_delivered, wrong_node, untraced, minted   (RBT)
+        held, not_delivered, outside, wrong_node, untraced, minted   (RBT)
         lost        [{tx, sender_host, initiator, owner, owner_host, epoch,
                       tokens: [(token_id, value)], value, copies_on: [hosts]}],
-                    newest first
-        lost_tokens {token_id} not delivered
+                    newest first - the receiver's node was read and does not
+                    hold the tokens (or the receiver is not known)
+        outside_transfers  the same, for a receiver DID on no node read (a
+                    machine out of hosts.txt) - its node was not read
+        lost_tokens {token_id} not delivered (outside_transfers' not included)
         wrong       [(host, token_id, did, status, value)], one per token
         quarantined RBT out of use, and quarantined_by_code {code: RBT}
         twice       {token_id: [(host, did, status)]} held under two DIDs or more,
@@ -189,13 +192,24 @@ def account(members, minted=MINTED, workers=32):
                      "owner_host": where.get(owner), "epoch": epoch, "tokens": sorted(toks),
                      "value": round(sum(v for _t, v in toks), 3), "copies_on": sorted(on)})
     lost.sort(key=lambda g: (-(g["epoch"] or 0), g["tx"]))
+    # A receiver DID that no node read hosts lives on a machine out of
+    # hosts.txt (.135/.136 since 2026-12): its node was not read, so this is
+    # not a lost transfer. On 2026-12-03 these were 450 of the 557 "not
+    # delivered" transfers (3,864.920 of 4,456.502 RBT), to 75 DIDs.
+    outside = [g for g in lost if g["owner"] and not g["owner_host"]]
+    lost = [g for g in lost if not (g["owner"] and not g["owner_host"])]
+    outside_tokens = set(t for g in outside for t, _v in g["tokens"])
 
     held = round(sum(s["held"] for s in snaps.values()), 3)
     not_delivered = round(sum(g["value"] for g in lost), 3)
+    outside_value = round(sum(g["value"] for g in outside), 3)
     wrong_node = round(sum(w[4] for w in wrong.values()), 3)
     return {"held": held, "not_delivered": not_delivered, "wrong_node": wrong_node,
-            "untraced": round(minted - held - out_of_use + twice_value - not_delivered - wrong_node, 3),
-            "minted": minted, "lost": lost, "lost_tokens": set(sent), "wrong": sorted(wrong.values()),
+            "outside": outside_value, "outside_transfers": outside,
+            "untraced": round(minted - held - out_of_use + twice_value - not_delivered
+                              - outside_value - wrong_node, 3),
+            "minted": minted, "lost": lost, "lost_tokens": set(sent) - outside_tokens,
+            "wrong": sorted(wrong.values()),
             "quarantined": out_of_use, "quarantined_by_code": quarantined,
             "twice": twice, "twice_value": twice_value,
             "copies": copies, "unreadable": unreadable, "where": where}

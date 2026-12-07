@@ -649,6 +649,10 @@ def run_units(units, pool_nodes, fleet, cases_map, master, case_info, args):
                                sender_quorum, args,
                                fleet=[e for e in fleet if e["host"] not in deaf]
                                if unit.needs_nodes else fleet)
+        # Nothing runs beside an exclusive unit, so every Rubix call during its
+        # steps is its own (steps._case_dids): LOAD-01 sends from fleet DIDs
+        # outside its seats.
+        unit.ctx.alone = unit.exclusive
         say("  -> {:<22} {}".format(unit.name, unit.describe()))
         if unit.dirty_spenders:
             say("     note: not enough clean nodes free - {} hold(s) tokens pledged as a "

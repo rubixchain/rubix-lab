@@ -99,7 +99,9 @@ def main():
         "(marked by token_check.py / AUDIT-START, by reason code)"))
     print("NOT DELIVERED             {:>14.3f} RBT   in {} token(s), {} transaction(s)".format(
         led["not_delivered"], len(led["lost_tokens"]), len(led["lost"])))
-    print("on the WRONG node         {:>14.3f} RBT   in {} token(s)".format(
+    print("to a machine OUT of hosts {:>14.3f} RBT   in {} transaction(s) - its node is not read".format(
+        led["outside"], len(led["outside_transfers"])))
+    print("on the WRONG node        {:>14.3f} RBT   in {} token(s)".format(
         led["wrong_node"], len(led["wrong"])))
     print("HELD TWICE                {:>14.3f} RBT   counted twice, in {} token(s)".format(
         led["twice_value"], len(led["twice"])))

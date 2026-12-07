@@ -201,7 +201,8 @@ def _describe(reading):
 def _untraced(r):
     led = r["ledger"] or {}
     return round(r["expected"] - r["held"] - r["out_of_use_total"] + r["doubled_value"]
-                 - led.get("not_delivered", 0.0) - led.get("wrong_node", 0.0), 3)
+                 - led.get("not_delivered", 0.0) - led.get("outside", 0.0)
+                 - led.get("wrong_node", 0.0), 3)
 
 
 def _placed(r):
@@ -216,11 +217,15 @@ def _headline(r):
         return "{:.3f} minted; {} (where the rest is could not be read: {})".format(
             r["expected"], _describe(r), r.get("ledger_error", "?"))
     both_free = _free_twice(r["doubled"])
+    out = led.get("outside_transfers") or []
     return ("{:.3f} RBT minted: {:.3f} held, {:.3f} out of use, {:.3f} not delivered ({} "
-            "transfer(s)), {:.3f} on the wrong node, {:.3f} counted twice, untraced {:+.3f}; locked "
+            "transfer(s)), {}{:.3f} on the wrong node, {:.3f} counted twice, untraced {:+.3f}; locked "
             "{:.3f}; held by two DIDs {}{}".format(
                 r["expected"], r["held"], r["out_of_use_total"], led["not_delivered"],
-                len(led["lost"]), led["wrong_node"], r["doubled_value"], _untraced(r),
+                len(led["lost"]),
+                "{:.3f} paid to DIDs on machines out of hosts.txt ({} transfer(s)), ".format(
+                    led.get("outside", 0.0), len(out)) if out else "",
+                led["wrong_node"], r["doubled_value"], _untraced(r),
                 r["totals"]["locked"], len(r["doubled"]),
                 " ({} Free under both - a double spend)".format(len(both_free)) if both_free else ""))
 
@@ -267,6 +272,9 @@ def _attach(case, r, new_lost=None):
         "minted": r["expected"], "held": r["held"], "totals": r["totals"],
         "out_of_use": dict((str(c), v) for c, v in r["out_of_use"].items()),
         "not_delivered": led.get("not_delivered"), "wrong_node": led.get("wrong_node"),
+        "outside_hosts_txt": led.get("outside"),
+        "outside_hosts_txt_transfers": [dict(g, tokens=g["tokens"][:50])
+                                        for g in led.get("outside_transfers", [])],
         "untraced": _untraced(r) if led else None, "copies": led.get("copies"),
         "held_twice": dict((t, [{"host": h, "did": d, "status": db.STATUS_NAME.get(st, st)}
                                 for h, d, st in o]) for t, o in r["doubled"].items()),
@@ -375,6 +383,13 @@ def _account(st, r):
     st.note(_headline(r))
     if r["ledger"]:
         _lost_notes(st, r["ledger"]["lost"], "not delivered")
+        out = r["ledger"].get("outside_transfers") or []
+        if out:
+            st.note("paid to DIDs on machines out of hosts.txt (their nodes are not read, so "
+                    "these are not counted as lost): {:.3f} RBT in {} transfer(s) to {} DID(s), "
+                    "the newest {} (all in the evidence)".format(
+                        sum(g["value"] for g in out), len(out),
+                        len(set(g["owner"] for g in out)), _lost_line(out[0])))
         if r["ledger"]["wrong"]:
             st.note("{} token(s) held on a node that does not host their DID, e.g. {} on {}".format(
                 len(r["ledger"]["wrong"]), r["ledger"]["wrong"][0][1], r["ledger"]["wrong"][0][0]))

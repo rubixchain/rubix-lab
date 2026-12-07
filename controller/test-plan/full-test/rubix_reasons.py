@@ -116,7 +116,9 @@ RULES = [
     (r"Failed to verify quorum signature|Failed to setup quorum DID", SENDER, "6 - sender checks the signature",
      "the sender could not verify the quorum's signature", "core/transaction.go:416-428"),
     (r"Failed to persist transaction", SENDER, "6 - sender saves the transaction",
-     "the sender could not save the transaction after consensus", "core/transaction.go:449"),
+     "the sender could not save the transaction AFTER the quorum had signed it and saved its pledge; the "
+     "sender's tokens go back to Free and nothing tells the quorum",
+     "core/transaction.go:439-451, core/pledge_v2.go:241-281"),
     # --- the lab's call to the sender's API ---------------------------------------
     (r"^request failed:|signature step failed|timed out|Remote end closed|RemoteDisconnected|"
      r"Connection refused|connection reset", LAB, "0 - the lab calls the sender's API",
