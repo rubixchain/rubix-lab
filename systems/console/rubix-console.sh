@@ -70,12 +70,13 @@ fi
 if [ -t 1 ]; then RED=$'\033[31m'; GREEN=$'\033[32m'; DIM=$'\033[2m'; OFF=$'\033[0m'; COLOR=1
 else RED=""; GREEN=""; DIM=""; OFF=""; COLOR=""; fi
 
-# Ubuntu's awk is mawk, which reads a pipe until its buffer is full before it
-# handles a line: the merged log view would sit empty while the nodes log
-# little. -W interactive makes mawk read line by line (gawk has no such
-# option and needs none).
-AWK=(awk)
-awk -W version 2>/dev/null | head -1 | grep -qi mawk && AWK=(awk -W interactive)
+# The n<slot> tag that leads a node's lines in a view of several logs, one
+# colour per node.
+TAG_COLORS=(31 32 33 34 35 36 91 92 93 94)
+node_tag() {
+  if [ -n "$COLOR" ]; then printf '\033[%sm%s\033[0m' "${TAG_COLORS[$(( $1 % 10 ))]}" "n$1"
+  else printf 'n%s' "$1"; fi
+}
 
 # API, DIDs and peers of every node in one python3 run (python3 is on every
 # Ubuntu install; curl is not). One line per node: "slot up|down dids peers".
@@ -143,8 +144,8 @@ clear_screen() { printf '\033[H\033[2J'; }
 FOLLOW=""
 stop_follow() {
   if [ -n "$FOLLOW" ]; then
-    # A view of several logs is a subshell running tail | awk: stop its
-    # children too, or the tail would live on, writing to nobody.
+    # A view of several logs is a subshell running tail | sed per node: stop
+    # its children too, or the tails would live on, writing to nobody.
     pkill -P "$FOLLOW" 2>/dev/null
     kill "$FOLLOW" 2>/dev/null; wait "$FOLLOW" 2>/dev/null; FOLLOW=""
   fi
@@ -163,33 +164,28 @@ follow() {   # $1 = slot, $2 = log | journal, $3 = why it is shown (optional)
   FOLLOW=$!
 }
 
-# Several nodes' live logs as one stream, each line led by its node number.
-# tail -F writes "==> <file> <==" before the lines of each file in turn; awk
-# turns that into the n<slot> prefix. One node: its own log view.
+# Several nodes' live logs as one stream, each line led by its node number:
+# one tail per node, its lines tagged by sed. sed -u hands each line on as it
+# comes. (An awk here left the view empty on the lab: Ubuntu's mawk waits for a
+# full buffer from a pipe before it handles a line.) One node: its own log view.
 follow_many() {   # $1 = why it is shown, $2... = slots
-  local why="$1" files=() s
+  local why="$1" s
   shift
   if [ "$#" -eq 1 ]; then follow "$1" log "$why"; return; fi
   stop_follow; clear_screen
   printf '%s== live logs of nodes %s ==   0-8 one node  s status  a auto  q leave%s\n' "$GREEN" "$*" "$OFF"
   printf '%s%s%s\n' "$DIM" "$why" "$OFF"
-  for s in "$@"; do files+=("$NODES/node$s/log.txt"); done
-  # tail --pid: the tail ends by itself within a second of this view's
+  # tail --pid: each tail ends by itself within a second of this view's
   # subshell (`view`, which stop_follow kills), even if pkill missed it - a
-  # tail that outlived its view would keep writing old lines onto the screen.
-  # Read $BASHPID before the pipeline: inside it, it is each part's own PID.
+  # tail that outlived its view would keep writing old lines onto the screen;
+  # its sed then ends with it. Read $BASHPID first: inside a pipeline it is
+  # that part's own PID.
   ( view=$BASHPID
-    tail --pid="$view" -n 5 -F "${files[@]}" 2>&1 | "${AWK[@]}" -v color="$COLOR" '
-      BEGIN { split("31 32 33 34 35 36 91 92 93 94", c, " ") }
-      /^==> .*\/node[0-9]+\/log\.txt <==$/ {
-        n = $0; sub(/^.*\/node/, "", n); sub(/\/log\.txt <==$/, "", n); next
-      }
-      /^$/ { next }
-      {
-        if (color) printf "\033[%sm%s\033[0m | %s\n", c[n % 10 + 1], "n" n, $0
-        else printf "%s | %s\n", "n" n, $0
-        fflush()
-      }' ) &
+    for s in "$@"; do
+      tail --pid="$view" -n 5 -F "$NODES/node$s/log.txt" 2>&1 \
+        | sed -u "s/^/$(node_tag "$s") | /" &
+    done
+    wait ) &
   FOLLOW=$!
 }
 
