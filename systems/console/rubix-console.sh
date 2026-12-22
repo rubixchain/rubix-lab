@@ -70,6 +70,13 @@ fi
 if [ -t 1 ]; then RED=$'\033[31m'; GREEN=$'\033[32m'; DIM=$'\033[2m'; OFF=$'\033[0m'; COLOR=1
 else RED=""; GREEN=""; DIM=""; OFF=""; COLOR=""; fi
 
+# Ubuntu's awk is mawk, which reads a pipe until its buffer is full before it
+# handles a line: the merged log view would sit empty while the nodes log
+# little. -W interactive makes mawk read line by line (gawk has no such
+# option and needs none).
+AWK=(awk)
+awk -W version 2>/dev/null | head -1 | grep -qi mawk && AWK=(awk -W interactive)
+
 # API, DIDs and peers of every node in one python3 run (python3 is on every
 # Ubuntu install; curl is not). One line per node: "slot up|down dids peers".
 # node/peer_id is the liveness check: node/ping pings ANOTHER peer and logs
@@ -172,7 +179,7 @@ follow_many() {   # $1 = why it is shown, $2... = slots
   # tail that outlived its view would keep writing old lines onto the screen.
   # Read $BASHPID before the pipeline: inside it, it is each part's own PID.
   ( view=$BASHPID
-    tail --pid="$view" -n 5 -F "${files[@]}" 2>&1 | awk -v color="$COLOR" '
+    tail --pid="$view" -n 5 -F "${files[@]}" 2>&1 | "${AWK[@]}" -v color="$COLOR" '
       BEGIN { split("31 32 33 34 35 36 91 92 93 94", c, " ") }
       /^==> .*\/node[0-9]+\/log\.txt <==$/ {
         n = $0; sub(/^.*\/node/, "", n); sub(/\/log\.txt <==$/, "", n); next
