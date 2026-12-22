@@ -2,8 +2,8 @@
 # Rubix lab - pick a machine and open its node console, from the controller.
 #
 # The console (systems/console/rubix-console.sh, on the machine) shows that
-# machine's nodes - service, API, DIDs, peers, last log line - and switches
-# between their live logs with 0-8 (j = service events, s = status table).
+# machine's node logs - the ones a test uses, else all of them - and 0-8 picks
+# one node's log (j = service events, s = status table, a = automatic view).
 # q in the console brings you back to this list. Nothing is changed anywhere.
 #
 # Usage:

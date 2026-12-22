@@ -1,0 +1,59 @@
+Log: /home/rubix/Desktop/rubix/rubix-lab/reports/logs/test_runner_2026-12-07_16-33-14.log
+Faucet: bafybmih6fkweeuo... on 192.168.1.105:20000, quorum bafybmihpujtqxdf... on 192.168.1.106:20000 - faucet holds 93625.000 RBT free
+Fullnodes: 192.168.1.101, 192.168.1.102, 192.168.1.103, 192.168.1.104
+
+== Fleet: reachability + DIDs ==
+Clocks: 29 machine(s) read, 0 more than 50 ms off the fleet's median; largest -31 ms on 192.168.1.144
+216 node(s) on 24 pool machine(s) in hosts.txt, 207 usable with 874 DID(s), 9 excluded
+  excluded: 192.168.1.141:20000 - unreachable (unreachable (timed out))
+  excluded: 192.168.1.141:20100 - unreachable (unreachable (timed out))
+  excluded: 192.168.1.141:20200 - unreachable (unreachable (timed out))
+  excluded: 192.168.1.141:20300 - unreachable (unreachable (timed out))
+  excluded: 192.168.1.141:20400 - unreachable (unreachable (timed out))
+  excluded: 192.168.1.141:20500 - unreachable (unreachable (timed out))
+  excluded: 192.168.1.141:20600 - unreachable (unreachable (timed out))
+  excluded: 192.168.1.141:20700 - unreachable (unreachable (timed out))
+  excluded: 192.168.1.141:20800 - unreachable (unreachable (timed out))
+
+== 2 case(s) in 2 unit(s) ==
+Each unit gets its own participants when enough nodes are free; output is interleaved, the report is in catalogue order.
+  -> FAIL-AFTER-SIGNING     s - r - q -
+    FAIL-AFTER-SIGNING S1: PASS - Q = bafybmiadkb33mbe on .131:20800; Q2 = bafybmiahis4y4pd on .124:20800; A = bafybmic4aip3lll on .108:20300; B = bafybmicfhd36mcg on .107:20300; C (on Q's node) = bafybmict2yycbnz on .131:20800; Qs (set-up only) = bafybmifzm4amxo2 on .126:20600; A holds one whole token, 60001_182757 (205 chain entri
+[chain_cases] LOCK on 192.168.1.108:20300: LOCK TABLE transaction_units IN SHARE ROW EXCLUSIVE MODE (nothing written; released within 90s)
+    FAIL-AFTER-SIGNING S2: WRONG - Q's copy of T goes past the end of A's chain (Q's node at entry 205, tx 48864a7411; A at entry 204) - Q wrote the payment into its copy while signing (core/pledge_v2.go:241-281) and kept it after the payment failed; busiest machine .131 at 37% CPU; A's payment was refused after 20.6s - the lab's doi
+    FAIL-AFTER-SIGNING S3: WRONG - 1 valid operation(s) refused: 1x initiateConsensusHandler: transaction info validation failed: ValidateTransaction: TokenChainIntigrityCheck: token 60001_182757 (rbt) chain ...; 0 of 1 accepted; busiest machine .108 at 10% CPU; refused: initiateConsensusHandler: transaction info validation failed: V
+    FAIL-AFTER-SIGNING S4: PASS - 1 of 1 accepted; busiest machine .108 at 13% CPU; After S4 - where each node's copy of T's chain ends, against B (T's holder): A: entry 205 (tx c4951bb324) - same as B's; B: entry 205 (tx c4951bb324); Q's node (C's too): entry 205 (tx 48864a7411) - ANOTHER transaction than B's at that entry: two his
+    FAIL-AFTER-SIGNING S5: WRONG - 1 accepted transfer(s) never reached the receiver in 60s, e.g. tx e0a8ff0b4d656633 on .131:20800; value not conserved: the participants' RBT changed by -1.000, +0.000 expected; bafybmict2yycbnz on .131:20800 changed by +0.000, +1.000 expected; 1 of 1 accepted; busiest machine .124 at 13% CPU; C's no
+    FAIL-AFTER-SIGNING S6: WRONG - Q still holds tokens Pledged for the failed payment, tx 48864a7411 (1 token(s), 1.000 RBT, 120s after T moved on; its unpledge record still queued) - that payment never happened, and Rubix releases a pledge only when a later transaction names the pledged one as a token's previous transaction (core/c
+  [FAIL] FAIL-AFTER-SIGNING  346.81s  REPRODUCED - S2 WRONG: Q kept the failed payment in its copy of T's chain: one entry ahead of the token's real chain; S3 WRONG: Q refused T for good: "initiateConsensusHandler: transaction info validation failed: ValidateTransaction: TokenChainIntigrityCheck: token ..."; S5 WRONG: B's payment of T to C (on Q's node) was reported done and never credited to C - 1 RBT held by nobody; S6 WRONG: Q's pledge for the failed payment (1.000 RBT) was never released
+  -> HISTORY-SIZE           s - r - q -
+    HISTORY-SIZE S1: PASS - 8 wallet(s) hold 250+ whole tokens; the history a node is sent for their next 250 tokens: 70.8 to 638.5 KB per token
+    HISTORY-SIZE S2: PASS - 1 of 1 accepted; busiest machine .108 at 14% CPU; the heavy-history payer (.131:20700) pays the S2 payee (.107:20300) 100 RBT = 100 whole tokens, through the S2 quorum (.108:20100), whose node has never seen these tokens; the history of those 100 tokens, which the quorum and the payee are each sent:
+    HISTORY-SIZE S3: PASS - 1 of 1 accepted; busiest machine .110 at 14% CPU; the heavy-history payer (.131:20700) pays the S3 payee (.110:20300) 250 RBT = 250 whole tokens, through the S3 quorum (.111:20000), whose node has never seen these tokens; the history of those 250 tokens, which the quorum and the payee are each sent:
+    HISTORY-SIZE S4: PASS - 1 of 1 accepted; busiest machine .113 at 15% CPU; the light-history payer (.116:20100) pays the S4 payee (.112:20300) 250 RBT = 250 whole tokens, through the S4 quorum (.113:20000), whose node has never seen these tokens; the history of those 250 tokens, which the quorum and the payee are each sent:
+    HISTORY-SIZE S5: PASS - 1 of 1 accepted; busiest machine .119 at 19% CPU; the heavy-history payer (.131:20700) pays the S5 payee (.118:20300) 500 RBT = 500 whole tokens, through the S5 quorum (.119:20000), whose node has never seen these tokens; the history of those 500 tokens, which the quorum and the payee are each sent:
+    HISTORY-SIZE S6: PASS - 1 of 1 accepted; busiest machine .121 at 17% CPU; the heavy-history payer (.131:20700) pays the S6 payee (.121:20300) 750 RBT = 750 whole tokens, through the S6 quorum (.122:20000), whose node has never seen these tokens; the history of those 750 tokens, which the quorum and the payee are each sent:
+    HISTORY-SIZE S7: WRONG - for the same 250 tokens, the quorum's memory followed how much history they carry (history x9.1, quorum memory x14.9: +611 MB against +41 MB) - a node is sent each token's whole chain with every past transaction's full info (core/sync.go:36-83), so tokens that travelled together cost N x N; S2: 100 
+  [FAIL] HISTORY-SIZE  275.31s  REPRODUCED - S7 WRONG: the same 250 tokens took the quorum x14.9 the memory when their history was x9.1 larger (+611 MB against +41 MB)
+
+Collecting per-node versions over SSH...
+DB evidence for 2 case(s) -> /home/rubix/Desktop/rubix/rubix-lab/controller/test-plan/full-test/../../../reports/json/chain_db-evidence_2026-12-07_16-44-32.json
+
+Fullnode rejections this run:
+  1 case(s), by .101: processSingleTransaction:  ValidateTransaction: TokenChainIntigrityCheck: token <id> (pledge:<id>) chain mismatch after sync from <id>: local latest <id> != exp  <- HISTORY-SIZE
+Fullnodes reached DIFFERENT verdicts on the same transaction in: HISTORY-SIZE
+
+During the run (the faucet pair, the fullnodes, deaf nodes, memory):
+  faucet quorum on 192.168.1.106, Rubix memory: 0.1 GB at the start, 0.1 GB after FAIL-AFTER-SIGNING, 1.5 GB after HISTORY-SIZE
+
+
+fleet ledger over 876 DID(s): spendable 390509.203 (free 324924.618, locked 49.130, pledged 65535.455), sunk 3476.755 (committed 1377.000, burnt-for-ft 1965.000, out of use 134.755)
+  not compared with master: the set of DIDs changed (914 -> 876)
+
+0 passed, 2 failed, 0 skipped (of 2).
+Pass rate of ATTEMPTED cases: 0.0% (0/2) - skipped are not counted as passes.
+FAILED: FAIL-AFTER-SIGNING, HISTORY-SIZE
+
+JSON: /home/rubix/Desktop/rubix/rubix-lab/controller/test-plan/full-test/../../../reports/json/catalogue_chain_2026-12-07_16-44-35.json
+PDF : /home/rubix/Desktop/rubix/rubix-lab/controller/test-plan/full-test/../../../reports/pdf/catalogue_chain_2026-12-07_16-44-35.pdf
+Log : /home/rubix/Desktop/rubix/rubix-lab/reports/logs/test_runner_2026-12-07_16-33-14.log

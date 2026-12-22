@@ -3,10 +3,9 @@
 node_screens.py - each lab machine's screen follows the node a run is using.
 
 Every machine with nodes shows the node console (systems/console/
-rubix-console.sh): a table of its nodes, refreshed every 5 seconds. While a
-run uses one of the machine's nodes, the console shows that node's live log
-instead - the first of them, where the run uses several there at once - and
-goes back to the table when the run is done with them.
+rubix-console.sh), which always shows node logs: while a run uses some of the
+machine's nodes, the live logs of those nodes (several as one stream, each line
+led by its node number); when the run is done with them, every node's log.
 
 The console learns it from one file on the machine,
 ~/Desktop/rubix/rubix-lab/nodes/in-test: a line "slot role unit" per node in
@@ -27,7 +26,7 @@ In use means:
 Off until begin(): validate_cases.py drives the real scheduler over a fake
 pool and must reach no machine. Nothing here can fail or slow a run - each
 write is its own background SSH call, and a machine that cannot be reached
-keeps its table.
+keeps showing every node's log.
 """
 
 import atexit
@@ -119,7 +118,7 @@ def give(unit):
 
 
 def end():
-    """The run is over: every screen back to its table. Waits up to
+    """The run is over: every screen back to all its nodes' logs. Waits up to
     SSH_TIMEOUT for the last writes."""
     with _LOCK:
         if not _ON["on"]:

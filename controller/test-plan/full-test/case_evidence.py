@@ -391,14 +391,27 @@ def finish(tid, unit, state, result):
 
     # persisted
     no_id = [o for o in tx_ok if not o["txid"]]
-    missing = [(txid, [host_role.get(h, h) for h, ok in hosts.items() if not ok])
+    by_tx = dict((o["txid"], o) for o in tx_ok if o["txid"])
+
+    def _gap(txid, h):
+        # Name the DID that lacks the record, not only its node: a receiver
+        # can share its node with a quorum (chain/FAIL-AFTER-SIGNING's C).
+        o = by_tx.get(txid) or {}
+        own, ini = o.get("owner"), o.get("initiator")
+        if own and own != ini and host_of.get(own) == h:
+            return "not credited to {}".format(role_of.get(own, host_role.get(h, h)))
+        if ini and host_of.get(ini) == h:
+            return "no record on {}'s node".format(role_of.get(ini, host_role.get(h, h)))
+        return "missing from the {}'s records".format(host_role.get(h, h))
+
+    missing = [(txid, [_gap(txid, h) for h, ok in hosts.items() if not ok])
                for txid, hosts in found.items() if not all(hosts.values())]
     if tx_ok:
         if not missing and not no_id:
             detail = "every transaction that went through is recorded by both sides"
         else:
-            bits = ["{} transaction(s) that went through are missing from the {}'s records".format(
-                        len(missing), " and ".join(sorted(set(r for _t, rs in missing for r in rs))))
+            bits = ["{} transaction(s) that went through are not recorded: {}".format(
+                        len(missing), ", ".join(sorted(set(r for _t, rs in missing for r in rs))))
                     ] if missing else []
             if no_id:
                 bits.append("{} reported success but gave no transaction ID".format(len(no_id)))

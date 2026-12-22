@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Rubix lab - this machine's nodes at a glance, and each node's live log.
+# Rubix lab - this machine's nodes and their live logs, on its screen.
 #
-# Starts on a status table: every node's service, API, DIDs, peers, log size
-# and last log line, refreshed every 5 seconds. While a test run uses one of
-# this machine's nodes, it follows that node's live log by itself - the first
-# of them, when the run uses several here - and goes back to the table when
-# the run is done with them. (The controller says which in nodes/in-test, a
-# line "slot role unit" per node in use: controller/test-plan/full-test/
-# node_screens.py.) Keys (they work at any time; a key takes the console out
-# of that for 5 minutes, or until "a"):
-#   0-8   follow that node's live log
+# The screen always shows node logs. While a test run uses nodes here, it
+# shows the live logs of those nodes; when no run uses this machine, the live
+# logs of every node on it. Several logs come as one stream, each line led by
+# its node number (n0 ... n8). (The controller says which nodes a run uses in
+# nodes/in-test, a line "slot role unit" per node in use:
+# controller/test-plan/full-test/node_screens.py.) Keys (they work at any
+# time; a key takes the console out of that for 5 minutes, or until "a"):
+#   0-8   follow only that node's live log
 #   j     the same node's service events (journalctl: starts, crashes, restarts)
-#   s     back to the status table
-#   a     back to following what the test uses
+#   s     the status table: every node's service, API, DIDs, peers, log size
+#         and last log line, refreshed every 5 seconds
+#   a     back to the automatic view (the test's nodes, else every node)
 #   q     leave - the nodes keep running (they are services, not this window)
 #
 # It opens by itself on the machine's screen at login (--install writes the
@@ -67,7 +67,8 @@ if [ "${#SLOTS[@]}" -eq 0 ]; then
   exit 1
 fi
 
-if [ -t 1 ]; then RED=$'\033[31m'; GREEN=$'\033[32m'; DIM=$'\033[2m'; OFF=$'\033[0m'; else RED=""; GREEN=""; DIM=""; OFF=""; fi
+if [ -t 1 ]; then RED=$'\033[31m'; GREEN=$'\033[32m'; DIM=$'\033[2m'; OFF=$'\033[0m'; COLOR=1
+else RED=""; GREEN=""; DIM=""; OFF=""; COLOR=""; fi
 
 # API, DIDs and peers of every node in one python3 run (python3 is on every
 # Ubuntu install; curl is not). One line per node: "slot up|down dids peers".
@@ -134,19 +135,54 @@ if [ "${1:-}" = "--status" ]; then status_table; exit 0; fi
 clear_screen() { printf '\033[H\033[2J'; }
 FOLLOW=""
 stop_follow() {
-  if [ -n "$FOLLOW" ]; then kill "$FOLLOW" 2>/dev/null; wait "$FOLLOW" 2>/dev/null; FOLLOW=""; fi
+  if [ -n "$FOLLOW" ]; then
+    # A view of several logs is a subshell running tail | awk: stop its
+    # children too, or the tail would live on, writing to nobody.
+    pkill -P "$FOLLOW" 2>/dev/null
+    kill "$FOLLOW" 2>/dev/null; wait "$FOLLOW" 2>/dev/null; FOLLOW=""
+  fi
 }
 follow() {   # $1 = slot, $2 = log | journal, $3 = why it is shown (optional)
   local api=$((20000 + ${INDEX[$1]}))
   stop_follow; clear_screen
   if [ "$2" = "journal" ]; then
-    printf '%s== node %s (port %s): service events ==   0-8 node log  s status  a test  q leave%s\n' "$GREEN" "$1" "$api" "$OFF"
+    printf '%s== node %s (port %s): service events ==   0-8 node log  s status  a auto  q leave%s\n' "$GREEN" "$1" "$api" "$OFF"
     journalctl -u "rubixgoplatform@$1" -n 30 -f --no-pager &
   else
-    printf '%s== node %s (port %s): live log ==   0-8 other node  j service events  s status  a test  q leave%s\n' "$GREEN" "$1" "$api" "$OFF"
+    printf '%s== node %s (port %s): live log ==   0-8 other node  j service events  s status  a auto  q leave%s\n' "$GREEN" "$1" "$api" "$OFF"
     [ -n "${3:-}" ] && printf '%s%s%s\n' "$DIM" "$3" "$OFF"
     tail -n 40 -F "$NODES/node$1/log.txt" 2>&1 &
   fi
+  FOLLOW=$!
+}
+
+# Several nodes' live logs as one stream, each line led by its node number.
+# tail -F writes "==> <file> <==" before the lines of each file in turn; awk
+# turns that into the n<slot> prefix. One node: its own log view.
+follow_many() {   # $1 = why it is shown, $2... = slots
+  local why="$1" files=() s
+  shift
+  if [ "$#" -eq 1 ]; then follow "$1" log "$why"; return; fi
+  stop_follow; clear_screen
+  printf '%s== live logs of nodes %s ==   0-8 one node  s status  a auto  q leave%s\n' "$GREEN" "$*" "$OFF"
+  printf '%s%s%s\n' "$DIM" "$why" "$OFF"
+  for s in "$@"; do files+=("$NODES/node$s/log.txt"); done
+  # tail --pid: the tail ends by itself within a second of this view's
+  # subshell (`view`, which stop_follow kills), even if pkill missed it - a
+  # tail that outlived its view would keep writing old lines onto the screen.
+  # Read $BASHPID before the pipeline: inside it, it is each part's own PID.
+  ( view=$BASHPID
+    tail --pid="$view" -n 5 -F "${files[@]}" 2>&1 | awk -v color="$COLOR" '
+      BEGIN { split("31 32 33 34 35 36 91 92 93 94", c, " ") }
+      /^==> .*\/node[0-9]+\/log\.txt <==$/ {
+        n = $0; sub(/^.*\/node/, "", n); sub(/\/log\.txt <==$/, "", n); next
+      }
+      /^$/ { next }
+      {
+        if (color) printf "\033[%sm%s\033[0m | %s\n", c[n % 10 + 1], "n" n, $0
+        else printf "%s | %s\n", "n" n, $0
+        fflush()
+      }' ) &
   FOLLOW=$!
 }
 
@@ -158,43 +194,36 @@ in_test() {   # the "slot role unit" lines of the nodes a test run uses now
   return 0
 }
 
-# Follow the node the test uses: the one already followed while it is still in
-# use, else the first listed. None in use: back to the table.
+# The automatic view: the logs of the nodes a test run uses here now, else the
+# logs of every node here. Redrawn only when that set (or a role) changes.
 AUTO=""
 auto_follow() {
-  local s role unit first="" keep="" slots=()
+  local s role unit used=() what="" want
   while read -r s role unit; do
     case "$s" in ''|*[!0-9]*) continue ;; esac
     [ -n "${INDEX[$s]+set}" ] || continue
-    slots+=("$s")
-    [ -z "$first" ] && first="$s $role $unit"
-    [ "$s $role $unit" = "$AUTO" ] && keep="$AUTO"
+    used+=("$s"); what="${what:+$what; }node $s: $role, $unit"
   done <<<"$(in_test)"
-  local want="${keep:-$first}"
-  if [ -z "$want" ]; then
-    if [ -n "$AUTO" ] || [ "$MODE" != "status" ]; then
-      AUTO=""; stop_follow; MODE="status"; show_status; tick=0
-    fi
-    return
-  fi
+  if [ "${#used[@]}" -gt 0 ]; then want="test $what"; else want="all"; fi
   [ "$want" = "$AUTO" ] && return
-  AUTO="$want"
-  set -- $want
-  local others=() o
-  for o in "${slots[@]}"; do [ "$o" = "$1" ] || others+=("$o"); done
-  CUR="$1"; MODE="log"
-  follow "$1" log "The test is using this node: $2, ${*:3}.${others[*]:+  Also in use here: nodes ${others[*]}.}"
+  AUTO="$want"; MODE="log"
+  if [ "${#used[@]}" -gt 0 ]; then
+    CUR="${used[0]}"
+    follow_many "The test is using $what." "${used[@]}"
+  else
+    follow_many "No test is using this machine's nodes - showing every node's log." "${SLOTS[@]}"
+  fi
 }
 show_status() {
   clear_screen
   status_table
-  printf '\n%sKeys: 0-8 follow a node'"'"'s log   j its service events   s this table   a follow the test   q leave (the nodes keep running)%s\n' "$DIM" "$OFF"
-  printf '%sWhile a test uses a node here, its live log shows by itself.%s\n' "$DIM" "$OFF"
+  printf '\n%sKeys: 0-8 follow a node'"'"'s log   j its service events   s this table   a back to the logs   q leave (the nodes keep running)%s\n' "$DIM" "$OFF"
+  printf '%sThe logs come back by themselves 5 minutes after the last key.%s\n' "$DIM" "$OFF"
 }
 
 trap 'stop_follow; printf "%s\n" "$OFF"; exit 0' INT TERM HUP
-MODE="status"; CUR="${SLOTS[0]}"; tick=0; HAND_UNTIL=0
-show_status
+MODE="log"; CUR="${SLOTS[0]}"; tick=0; HAND_UNTIL=0
+auto_follow
 while true; do
   if read -rsn1 -t 1 key; then
     # A key puts the viewer in charge for HAND seconds; "a" hands back now.

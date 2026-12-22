@@ -1,0 +1,547 @@
+{
+  "run": {
+    "asset": "chain",
+    "started_at": "2026-12-07T16:33:31",
+    "duration_seconds": 659.1,
+    "conditions": [
+      [
+        "Run started",
+        "2026-12-07 16:33:31"
+      ],
+      [
+        "Duration",
+        "659s"
+      ],
+      [
+        "Cases run",
+        "2 of 2 in the catalogue"
+      ],
+      [
+        "Version",
+        "uniform: v1.0.5-49-gc7a9bd05 @ c7a9bd05"
+      ],
+      [
+        "Hosts file",
+        "/home/rubix/Desktop/rubix/rubix-lab/controller/hosts.txt"
+      ],
+      [
+        "Pool",
+        "207 node(s) on 23 machine(s), 874 DID(s); excluded: 192.168.1.141:20000 - unreachable (unreachable (timed out)); 192.168.1.141:20100 - unreachable (unreachable (timed out)); 192.168.1.141:20200 - unreachable (unreachable (timed out)); 192.168.1.141:20300 - unreachable (unreachable (timed out)); 192.168.1.141:20400 - unreachable (unreachable (timed out)); 192.168.1.141:20500 - unreachable (unreachable (timed out)); 192.168.1.141:20600 - unreachable (unreachable (timed out)); 192.168.1.141:20700 - unreachable (unreachable (timed out)); 192.168.1.141:20800 - unreachable (unreachable (timed out))"
+      ],
+      [
+        "Participants",
+        "per unit (node = last octet of 192.168.1.x : API port; s=senders r=receivers q=quorums) - none"
+      ],
+      [
+        "Funding",
+        "faucet bafybmih6fkweeuo... on 192.168.1.105:20000, signed by faucet quorum bafybmihpujtqxdf... on 192.168.1.106:20000; no RBT minted; shortfall only"
+      ],
+      [
+        "Quorum floor",
+        "300 RBT before a unit starts, topped up further per transfer"
+      ],
+      [
+        "Fullnode pacing",
+        "each DID waits for every fullnode to process its last transaction before starting the next"
+      ],
+      [
+        "Fullnodes",
+        "192.168.1.101, 192.168.1.102, 192.168.1.103, 192.168.1.104"
+      ],
+      [
+        "During the run",
+        "faucet quorum on 192.168.1.106, Rubix memory: 0.1 GB at the start, 0.1 GB after FAIL-AFTER-SIGNING, 1.5 GB after HISTORY-SIZE"
+      ],
+      [
+        "Scale knobs",
+        "quorum ladder 10,20,50,100,150,200,300,400 | stop below 50.0% | whole wallet 3000 | parts target 600 | asset hops 6 | scale 1.0"
+      ]
+    ],
+    "faucet": {
+      "did": "bafybmih6fkweeuo32t6bsgzt4wo4xtccurw3m7hzz7eo6b5c5k5rmrj2ii",
+      "quorum_did": "bafybmihpujtqxdfvymlrwmlzi4lbzs4ikdqyemiwvju5trn3lczrzju4ke"
+    }
+  },
+  "summary": {
+    "total": 2,
+    "passed": 0,
+    "failed": 2,
+    "skipped": 0,
+    "failed_ids": [
+      "FAIL-AFTER-SIGNING",
+      "HISTORY-SIZE"
+    ],
+    "skipped_ids": []
+  },
+  "results": [
+    {
+      "test_id": "FAIL-AFTER-SIGNING",
+      "case": "A payment fails after its quorum signed it; the token is then followed through the same quorum, another one, and to the quorum's node.",
+      "expected": "Nothing left behind: the quorum's copy, its pledge and later payments as if the payment never happened.",
+      "status": "FAIL",
+      "actual": "REPRODUCED - S2 WRONG: Q kept the failed payment in its copy of T's chain: one entry ahead of the token's real chain; S3 WRONG: Q refused T for good: \"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: TokenChainIntigrityCheck: token ...\"; S5 WRONG: B's payment of T to C (on Q's node) was reported done and never credited to C - 1 RBT held by nobody; S6 WRONG: Q's pledge for the failed payment (1.000 RBT) was never released",
+      "note": "S1 PASS: Q = bafybmiadkb33mbe on .131:20800; Q2 = bafybmiahis4y4pd on .124:20800; A = bafybmic4aip3lll on .108:20300; B = bafybmicfhd36mcg on .107:20300; C (on Q's node) = bafybmict2yycbnz on .131:20800; Qs (set-up only) = bafybmifzm4amxo2 on .126:20600; A holds one whole token, 60001_182757 (205 chain entries); Q's node restarted so Q is the only quorum set up there | S2 WRONG: Q's copy of T goes past the end of A's chain (Q's node at entry 205, tx 48864a7411; A at entry 204) - Q wrote the payment into its copy while signing (core/pledge_v2.go:241-281) and kept it after the payment failed; busiest machine .131 at 37% CPU; A's payment was refused after 20.6s - the lab's doing, not a finding (the lock was held 20.6s): Rubix said \"Failed to persist transaction: post-consensus persistence: insert transaction unit: ERROR: canceling statement due to statement timeout (SQLSTATE 57014)\"; A's log: 29959:2026-12-07T16:34:23.991+0530 [ERROR] Main.Core: InitiateTransaction: Failed to persist post-consensus state: err=\"post-consensus persistence: insert transaction unit: ERROR: canceling statement due to statement timeout (SQLSTATE 57014)\" transactionID=48864a7411f083fc410133ee7f47a32457b3a781a47; After the failed payment - where each node's copy of T's chain ends, against A (T's holder): A: entry 204 (tx 9ddde0883d); B: no copy; Q's node (C's too): entry 205 (tx 48864a7411) - AHEAD of A's: it has an entry A's chain does not; Q2: no copy; fullnode .101: entry 204 (tx 9ddde0883d) - same as A's; fullnode .102: entry 204 (tx 9ddde0883d) - same as A's; fullnode .103: entry 204 (tx 9ddde0883d) - same as A's; fullnode .104: entry 204 (tx 9ddde0883d) - same as A's; the failed payment is transaction 48864a7411f083fc410133ee7f47a32457b3a781a47a6ed01a893fdc53d4a8e5; Q holds 1 of its own token(s), 1.000 RBT, Pledged for it | S3 WRONG: 1 valid operation(s) refused: 1x initiateConsensusHandler: transaction info validation failed: ValidateTransaction: TokenChainIntigrityCheck: token 60001_182757 (rbt) chain ...; 0 of 1 accepted; busiest machine .108 at 10% CPU; refused: initiateConsensusHandler: transaction info validation failed: ValidateTransaction: TokenChainIntigrityCheck: token 60001_182757 (rbt) chain mismatch after sync from bafybmic4aip3lllekupcmkfa23x7ufshtvlgt6qn3vbvfnr7cibfhj4zuy: local latest 48864a7411f083fc410133ee7f47a32457b3a781a47a6ed01a893fdc53d4a; After S3 - where each node's copy of T's chain ends, against A (T's holder): A: entry 204 (tx 9ddde0883d); B: no copy; Q's node (C's too): entry 205 (tx 48864a7411) - AHEAD of A's: it has an entry A's chain does not; Q2: no copy; fullnode .101: entry 204 (tx 9ddde0883d) - same as A's; fullnode .102: entry 204 (tx 9ddde0883d) - same as A's; fullnode .103: entry 204 (tx 9ddde0883d) - same as A's; fullnode .104: entry 204 (tx 9ddde0883d) - same as A's | S4 PASS: 1 of 1 accepted; busiest machine .108 at 13% CPU; After S4 - where each node's copy of T's chain ends, against B (T's holder): A: entry 205 (tx c4951bb324) - same as B's; B: entry 205 (tx c4951bb324); Q's node (C's too): entry 205 (tx 48864a7411) - ANOTHER transaction than B's at that entry: two histories; Q2: entry 205 (tx c4951bb324) - same as B's; fullnode .101: entry 205 (tx c4951bb324) - same as B's; fullnode .102: entry 205 (tx c4951bb324) - same as B's; fullnode .103: entry 205 (tx c4951bb324) - same as B's; fullnode .104: entry 205 (tx c4951bb324) - same as B's; T now has two histories in the fleet: at entry 205 Q's node holds the failed payment (tx 48864a7411), while T's own chain (A, B, Q2) holds this payment | S5 WRONG: 1 accepted transfer(s) never reached the receiver in 60s, e.g. tx e0a8ff0b4d656633 on .131:20800; value not conserved: the participants' RBT changed by -1.000, +0.000 expected; bafybmict2yycbnz on .131:20800 changed by +0.000, +1.000 expected; 1 of 1 accepted; busiest machine .124 at 13% CPU; C's node log: 77869:2026-12-07T16:35:09.495+0530 [ERROR] Main.Core: applyTokenChainFromSync: FORK DETECTED \u2014 local chain diverges from remote chain: tokenID=60001_182757 position=205 localTxID=48864a7411f083fc410133ee7f47a32457b3a781a47a6ed01a893fdc53d4a8e5 remoteTxID=c4951bb324a1383eb4364b6d5854df07cf1ef87d4986b; C's node log: 77872:2026-12-07T16:35:09.497+0530 [ERROR] Main.Core: SendTokens: Failed to persist receiver token state: err=\"post-consensus persistence: previous transaction id mismatch for token \"60001_182757\"\"; C's node keeps this row for T: owner bafybmic4aip3lll, Free, entry 204, tx 9ddde0883d; After S5 - where each node's copy of T's chain ends, against B (T's holder): A: entry 205 (tx c4951bb324) - behind B's; B: entry 206 (tx e0a8ff0b4d); Q's node (C's too): entry 205 (tx 48864a7411) - behind B's; Q2: entry 206 (tx e0a8ff0b4d) - same as B's; fullnode .101: entry 206 (tx e0a8ff0b4d) - same as B's; fullnode .102: entry 206 (tx e0a8ff0b4d) - same as B's; fullnode .103: entry 206 (tx e0a8ff0b4d) - same as B's; fullnode .104: entry 206 (tx e0a8ff0b4d) - same as B's | S6 WRONG: Q still holds tokens Pledged for the failed payment, tx 48864a7411 (1 token(s), 1.000 RBT, 120s after T moved on; its unpledge record still queued) - that payment never happened, and Rubix releases a pledge only when a later transaction names the pledged one as a token's previous transaction (core/callback.go:42-50, core/wallet/pledge.go:490-528), which none ever does for it; busiest machine .131 at 9% CPU | 1 token(s) moved, 204-204 chain entries each (at least 5 required) | run once, without delay: time-boxed, so a delayed rerun would spend its window waiting for the fullnode",
+      "db": "persisted: 1 transaction(s) that went through are missing from the quorum 2's records; conserved: value does NOT balance: the participants' RBT changed by -1.000, but +0.000 should have (0.000 came in, 0.000 went out)",
+      "fullnode": "5/5 accepted by all 4",
+      "seconds": 346.81,
+      "db_checks": [
+        {
+          "check": "persisted",
+          "ok": false,
+          "detail": "1 transaction(s) that went through are missing from the quorum 2's records",
+          "missing": [
+            "e0a8ff0b4d656633e1afd1bb4dabe939b9845dc6359bfab9d4a9a1a17568555f"
+          ],
+          "how": "each accepted transaction's ID looked up in `transactions` on the sender's node, and a `transaction_units` row crediting the receiver's DID looked up on the receiver's node"
+        },
+        {
+          "check": "conserved",
+          "ok": false,
+          "detail": "value does NOT balance: the participants' RBT changed by -1.000, but +0.000 should have (0.000 came in, 0.000 went out)",
+          "moved": -1.0,
+          "expected": 0,
+          "how": "each participant's held RBT (its `tokens` rows Free, Locked, Committed, Pledged, QuorumPledged, BurntForFT) summed before and after; the change compared with what came in and went out in the case's transactions"
+        },
+        {
+          "check": "no_locks",
+          "ok": true,
+          "detail": "nothing left locked",
+          "how": "each participant's Locked RBT rows in `tokens` compared before and after"
+        },
+        {
+          "check": "rows_valid",
+          "ok": true,
+          "detail": "wallet records consistent",
+          "raw": [],
+          "how": "every changed row checked: a new token has a `tokenchain` row, its value is a legal token value (1, 0.5, 0.1, 0.05, 0.01, 0.005, 0.001), a split parent is no longer Free, no value changed in place, the `token_denom` counters moved with the Free rows"
+        },
+        {
+          "check": "fullnode",
+          "ok": true,
+          "detail": "all 4 fullnode(s) accepted 5 of 5",
+          "rejected": {},
+          "status": {
+            "968a2d8e8c73583e4c6ac1ccf42e8d6ba845935b4fc8c84e65c4434922ddc987": "accepted",
+            "b75fc4fedfd5d3c89e68cdd630583f383334c71b5718e393020a705b8405f03f": "accepted",
+            "9ddde0883d9d4c78ce1c35231548ef18b757285633e38774821f45ccd17617f4": "accepted",
+            "c4951bb324a1383eb4364b6d5854df07cf1ef87d4986b911a0182f4e0b7de54a": "accepted",
+            "e0a8ff0b4d656633e1afd1bb4dabe939b9845dc6359bfab9d4a9a1a17568555f": "accepted"
+          },
+          "per_fullnode": {
+            "192.168.1.101": {
+              "accepted": 5,
+              "rejected": {},
+              "not_seen": []
+            },
+            "192.168.1.102": {
+              "accepted": 5,
+              "rejected": {},
+              "not_seen": []
+            },
+            "192.168.1.103": {
+              "accepted": 5,
+              "rejected": {},
+              "not_seen": []
+            },
+            "192.168.1.104": {
+              "accepted": 5,
+              "rejected": {},
+              "not_seen": []
+            }
+          },
+          "disagree": [],
+          "unreadable": [],
+          "how": "each accepted transaction looked up on every fullnode: `fullnode_transactions` (accepted) and `fullnode_invalid_transactions` (rejected, with the reason)"
+        }
+      ],
+      "steps": [
+        {
+          "id": "S1",
+          "title": "Set-up",
+          "does": "Q = a quorum whose node is restarted (the only quorum set up there); Q2 = a second quorum; A = an empty wallet given one whole token T with a long, proper history (through a set-up quorum Qs); B = an empty wallet; C = a payee on Q's node; T has no row on B's, Q's or Q2's node; A's and B's nodes sign with Q",
+          "expect": "the participants exist",
+          "outcome": "PASS",
+          "outcome_means": "Rubix did everything this step requires, and every check after it held.",
+          "wrong": [],
+          "damage": [],
+          "stopped": "Ran to its end: 3 calls, all accepted.",
+          "calls": "3 calls: 3 accepted (3 credited to the receiver)",
+          "checks": [],
+          "notes": [
+            "Q = bafybmiadkb33mbe on .131:20800",
+            "Q2 = bafybmiahis4y4pd on .124:20800",
+            "A = bafybmic4aip3lll on .108:20300",
+            "B = bafybmicfhd36mcg on .107:20300",
+            "C (on Q's node) = bafybmict2yycbnz on .131:20800",
+            "Qs (set-up only) = bafybmifzm4amxo2 on .126:20600",
+            "A holds one whole token, 60001_182757 (205 chain entries); Q's node restarted so Q is the only quorum set up there"
+          ],
+          "seconds": 0.0
+        },
+        {
+          "id": "S2",
+          "title": "A payment fails after Q has signed it",
+          "does": "the lab locks transaction_units on A's node (nothing written - A's only write to it comes after consensus), A pays B 1 RBT through Q, the lock is released when the call returns; after 30s read A's row for T, every node's copy of T's chain and Q's pledges",
+          "expect": "refused (the lab's doing); A holds T Free again; Q's copy of T ends where A's does",
+          "outcome": "WRONG",
+          "outcome_means": "Rubix gave a wrong result.",
+          "wrong": [
+            "Q's copy of T goes past the end of A's chain (Q's node at entry 205, tx 48864a7411; A at entry 204) - Q wrote the payment into its copy while signing (core/pledge_v2.go:241-281) and kept it after the payment failed"
+          ],
+          "damage": [],
+          "stopped": "First refusal at call 1 of 1 (A -> B, 1 RBT): refused by the sender's node (step 6 - sender saves the transaction of a transfer) - the sender could not save the transaction AFTER the quorum had signed it and saved its pledge; the sender's tokens go back to Free and nothing tells the quorum; a raw database error came back (SQLSTATE) - code: core/transaction.go:439-451, core/pledge_v2.go:241-281. It was the step's last call.",
+          "calls": "1 call: 0 accepted; 1 refused (1 by the sender)",
+          "checks": [
+            {
+              "ok": true,
+              "detail": "A does not hold T Free 30s after the failed payment (A's row for T: Free)"
+            },
+            {
+              "ok": false,
+              "detail": "Q's copy of T goes past the end of A's chain (Q's node at entry 205, tx 48864a7411; A at entry 204) - Q wrote the payment into its copy while signing (core/pledge_v2.go:241-281) and kept it after the payment failed"
+            }
+          ],
+          "notes": [
+            "A's payment was refused after 20.6s - the lab's doing, not a finding (the lock was held 20.6s): Rubix said \"Failed to persist transaction: post-consensus persistence: insert transaction unit: ERROR: canceling statement due to statement timeout (SQLSTATE 57014)\"",
+            "A's log: 29959:2026-12-07T16:34:23.991+0530 [ERROR] Main.Core: InitiateTransaction: Failed to persist post-consensus state: err=\"post-consensus persistence: insert transaction unit: ERROR: canceling statement due to statement timeout (SQLSTATE 57014)\" transactionID=48864a7411f083fc410133ee7f47a32457b3a781a47",
+            "After the failed payment - where each node's copy of T's chain ends, against A (T's holder): A: entry 204 (tx 9ddde0883d); B: no copy; Q's node (C's too): entry 205 (tx 48864a7411) - AHEAD of A's: it has an entry A's chain does not; Q2: no copy; fullnode .101: entry 204 (tx 9ddde0883d) - same as A's; fullnode .102: entry 204 (tx 9ddde0883d) - same as A's; fullnode .103: entry 204 (tx 9ddde0883d) - same as A's; fullnode .104: entry 204 (tx 9ddde0883d) - same as A's",
+            "the failed payment is transaction 48864a7411f083fc410133ee7f47a32457b3a781a47a6ed01a893fdc53d4a8e5; Q holds 1 of its own token(s), 1.000 RBT, Pledged for it"
+          ],
+          "seconds": 51.0
+        },
+        {
+          "id": "S3",
+          "title": "A pays B again through Q",
+          "does": "no lock; A pays B 1 RBT through Q",
+          "expect": "accepted and credited - the failed payment must not block T",
+          "outcome": "WRONG",
+          "outcome_means": "Rubix gave a wrong result.",
+          "wrong": [
+            "1 valid operation(s) refused: 1x initiateConsensusHandler: transaction info validation failed: ValidateTransaction: TokenChainIntigrityCheck: token 60001_182757 (rbt) chain ..."
+          ],
+          "damage": [],
+          "stopped": "First refusal at call 1 of 1 (A -> B, 1 RBT): refused by the quorum (step 5 - quorum validates the transaction of a transfer) - the quorum's own copy of the token's history ends at a different transaction than the one the sender built on; it synced from the sender and still disagreed, so it refused - token 60001_182757: the quorum's copy ends at 48864a74, the sender built on 9ddde088 (it synced from A) - code: core/consensus/checks.go TokenChainIntigrityCheck. It was the step's last call.",
+          "calls": "1 call: 0 accepted; 1 refused (1 by the quorum)",
+          "checks": [],
+          "notes": [
+            "refused: initiateConsensusHandler: transaction info validation failed: ValidateTransaction: TokenChainIntigrityCheck: token 60001_182757 (rbt) chain mismatch after sync from bafybmic4aip3lllekupcmkfa23x7ufshtvlgt6qn3vbvfnr7cibfhj4zuy: local latest 48864a7411f083fc410133ee7f47a32457b3a781a47a6ed01a893fdc53d4a",
+            "After S3 - where each node's copy of T's chain ends, against A (T's holder): A: entry 204 (tx 9ddde0883d); B: no copy; Q's node (C's too): entry 205 (tx 48864a7411) - AHEAD of A's: it has an entry A's chain does not; Q2: no copy; fullnode .101: entry 204 (tx 9ddde0883d) - same as A's; fullnode .102: entry 204 (tx 9ddde0883d) - same as A's; fullnode .103: entry 204 (tx 9ddde0883d) - same as A's; fullnode .104: entry 204 (tx 9ddde0883d) - same as A's"
+          ],
+          "seconds": 0.1
+        },
+        {
+          "id": "S4",
+          "title": "A pays B through Q2 (when S3 was refused)",
+          "does": "A's and B's nodes sign with Q2; A pays B 1 RBT; read every node's copy of T's chain",
+          "expect": "accepted and credited",
+          "outcome": "PASS",
+          "outcome_means": "Rubix did everything this step requires, and every check after it held.",
+          "wrong": [],
+          "damage": [],
+          "stopped": "Ran to its end: 1 call, all accepted.",
+          "calls": "1 call: 1 accepted (1 credited to the receiver)",
+          "checks": [],
+          "notes": [
+            "After S4 - where each node's copy of T's chain ends, against B (T's holder): A: entry 205 (tx c4951bb324) - same as B's; B: entry 205 (tx c4951bb324); Q's node (C's too): entry 205 (tx 48864a7411) - ANOTHER transaction than B's at that entry: two histories; Q2: entry 205 (tx c4951bb324) - same as B's; fullnode .101: entry 205 (tx c4951bb324) - same as B's; fullnode .102: entry 205 (tx c4951bb324) - same as B's; fullnode .103: entry 205 (tx c4951bb324) - same as B's; fullnode .104: entry 205 (tx c4951bb324) - same as B's",
+            "T now has two histories in the fleet: at entry 205 Q's node holds the failed payment (tx 48864a7411), while T's own chain (A, B, Q2) holds this payment"
+          ],
+          "seconds": 2.3
+        },
+        {
+          "id": "S5",
+          "title": "T comes to Q's node (after S4)",
+          "does": "B pays C (a DID on Q's node) 1 RBT through Q2; read C's node's log and its row for T",
+          "expect": "accepted and credited to C",
+          "outcome": "WRONG",
+          "outcome_means": "Rubix gave a wrong result.",
+          "wrong": [
+            "1 accepted transfer(s) never reached the receiver in 60s, e.g. tx e0a8ff0b4d656633 on .131:20800",
+            "value not conserved: the participants' RBT changed by -1.000, +0.000 expected; bafybmict2yycbnz on .131:20800 changed by +0.000, +1.000 expected"
+          ],
+          "damage": [],
+          "stopped": "Ran to its end: 1 call, all accepted.",
+          "calls": "1 call: 1 accepted (0 credited to the receiver, 1 NOT credited)",
+          "checks": [],
+          "notes": [
+            "C's node log: 77869:2026-12-07T16:35:09.495+0530 [ERROR] Main.Core: applyTokenChainFromSync: FORK DETECTED \u2014 local chain diverges from remote chain: tokenID=60001_182757 position=205 localTxID=48864a7411f083fc410133ee7f47a32457b3a781a47a6ed01a893fdc53d4a8e5 remoteTxID=c4951bb324a1383eb4364b6d5854df07cf1ef87d4986b",
+            "C's node log: 77872:2026-12-07T16:35:09.497+0530 [ERROR] Main.Core: SendTokens: Failed to persist receiver token state: err=\"post-consensus persistence: previous transaction id mismatch for token \"60001_182757\"\"",
+            "C's node keeps this row for T: owner bafybmic4aip3lll, Free, entry 204, tx 9ddde0883d",
+            "After S5 - where each node's copy of T's chain ends, against B (T's holder): A: entry 205 (tx c4951bb324) - behind B's; B: entry 206 (tx e0a8ff0b4d); Q's node (C's too): entry 205 (tx 48864a7411) - behind B's; Q2: entry 206 (tx e0a8ff0b4d) - same as B's; fullnode .101: entry 206 (tx e0a8ff0b4d) - same as B's; fullnode .102: entry 206 (tx e0a8ff0b4d) - same as B's; fullnode .103: entry 206 (tx e0a8ff0b4d) - same as B's; fullnode .104: entry 206 (tx e0a8ff0b4d) - same as B's"
+          ],
+          "seconds": 61.3
+        },
+        {
+          "id": "S6",
+          "title": "Q's pledge for the failed payment",
+          "does": "read Q's tokens Pledged for the failed payment, for up to 120s",
+          "expect": "none - a payment that never happened holds no pledge",
+          "outcome": "WRONG",
+          "outcome_means": "Rubix gave a wrong result.",
+          "wrong": [
+            "Q still holds tokens Pledged for the failed payment, tx 48864a7411 (1 token(s), 1.000 RBT, 120s after T moved on; its unpledge record still queued) - that payment never happened, and Rubix releases a pledge only when a later transaction names the pledged one as a token's previous transaction (core/callback.go:42-50, core/wallet/pledge.go:490-528), which none ever does for it"
+          ],
+          "damage": [],
+          "stopped": "Ran to its end (no Rubix call - reads and checks only).",
+          "calls": "no Rubix transaction call in this step",
+          "checks": [
+            {
+              "ok": false,
+              "detail": "Q still holds tokens Pledged for the failed payment, tx 48864a7411 (1 token(s), 1.000 RBT, 120s after T moved on; its unpledge record still queued) - that payment never happened, and Rubix releases a pledge only when a later transaction names the pledged one as a token's previous transaction (core/callback.go:42-50, core/wallet/pledge.go:490-528), which none ever does for it"
+            }
+          ],
+          "notes": [],
+          "seconds": 120.2
+        }
+      ],
+      "decided_by": "S2 (A payment fails after Q has signed it) WRONG: Q kept the failed payment in its copy of T's chain: one entry ahead of the token's real chain; S3 (A pays B again through Q) WRONG: Q refused T for good: \"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: TokenChainIntigrityCheck: token ...\"; S5 (T comes to Q's node (after S4)) WRONG: B's payment of T to C (on Q's node) was reported done and never credited to C - 1 RBT held by nobody; S6 (Q's pledge for the failed payment) WRONG: Q's pledge for the failed payment (1.000 RBT) was never released"
+    },
+    {
+      "test_id": "HISTORY-SIZE",
+      "case": "Transfers of 100-750 tokens through quorums that never saw them; heavy vs light history at 250 tokens.",
+      "expected": "Every transfer delivered or refused gently; memory does not follow the history's size.",
+      "status": "FAIL",
+      "actual": "REPRODUCED - S7 WRONG: the same 250 tokens took the quorum x14.9 the memory when their history was x9.1 larger (+611 MB against +41 MB)",
+      "note": "S1 PASS: 8 wallet(s) hold 250+ whole tokens; the history a node is sent for their next 250 tokens: 70.8 to 638.5 KB per token | S2 PASS: 1 of 1 accepted; busiest machine .108 at 14% CPU; the heavy-history payer (.131:20700) pays the S2 payee (.107:20300) 100 RBT = 100 whole tokens, through the S2 quorum (.108:20100), whose node has never seen these tokens; the history of those 100 tokens, which the quorum and the payee are each sent: 300 chain entries in 105 past transactions, 62.0 MB of transaction info - 634.6 KB per token; the largest past transaction alone is 570 KB; the quorum's Rubix process (.108:20100): 33 MB before the transfer, 229 MB at its peak (+196 MB), 183 MB after; the payer's Rubix process (.131:20700): 48 MB before the transfer, 384 MB at its peak (+336 MB), 384 MB after; the payee's Rubix process (.107:20300): 48 MB before the transfer, 206 MB at its peak (+158 MB), 202 MB after | S3 PASS: 1 of 1 accepted; busiest machine .110 at 14% CPU; the heavy-history payer (.131:20700) pays the S3 payee (.110:20300) 250 RBT = 250 whole tokens, through the S3 quorum (.111:20000), whose node has never seen these tokens; the history of those 250 tokens, which the quorum and the payee are each sent: 750 chain entries in 253 past transactions, 156.5 MB of transaction info - 641.0 KB per token; the largest past transaction alone is 570 KB; the quorum's Rubix process (.111:20000): 54 MB before the transfer, 665 MB at its peak (+611 MB), 155 MB after; the payer's Rubix process (.131:20700): 384 MB before the transfer, 958 MB at its peak (+574 MB), 958 MB after; the payee's Rubix process (.110:20300): 46 MB before the transfer, 720 MB at its peak (+674 MB), 411 MB after | S4 PASS: 1 of 1 accepted; busiest machine .113 at 15% CPU; the light-history payer (.116:20100) pays the S4 payee (.112:20300) 250 RBT = 250 whole tokens, through the S4 quorum (.113:20000), whose node has never seen these tokens; the history of those 250 tokens, which the quorum and the payee are each sent: 500 chain entries in 252 past transactions, 17.3 MB of transaction info - 70.8 KB per token; the largest past transaction alone is 70 KB; the quorum's Rubix process (.113:20000): 48 MB before the transfer, 89 MB at its peak (+41 MB), 89 MB after; the payer's Rubix process (.116:20100): 51 MB before the transfer, 116 MB at its peak (+65 MB), 116 MB after; the payee's Rubix process (.112:20300): 48 MB before the transfer, 106 MB at its peak (+58 MB), 94 MB after | S5 PASS: 1 of 1 accepted; busiest machine .119 at 19% CPU; the heavy-history payer (.131:20700) pays the S5 payee (.118:20300) 500 RBT = 500 whole tokens, through the S5 quorum (.119:20000), whose node has never seen these tokens; the history of those 500 tokens, which the quorum and the payee are each sent: 1500 chain entries in 504 past transactions, 313.0 MB of transaction info - 641.0 KB per token; the largest past transaction alone is 570 KB; the quorum's Rubix process (.119:20000): 34 MB before the transfer, 1375 MB at its peak (+1341 MB), 217 MB after; the payer's Rubix process (.131:20700): 958 MB before the transfer, 1416 MB at its peak (+458 MB), 1416 MB after; the payee's Rubix process (.118:20300): 39 MB before the transfer, 1386 MB at its peak (+1347 MB), 761 MB after | S6 PASS: 1 of 1 accepted; busiest machine .121 at 17% CPU; the heavy-history payer (.131:20700) pays the S6 payee (.121:20300) 750 RBT = 750 whole tokens, through the S6 quorum (.122:20000), whose node has never seen these tokens; the history of those 750 tokens, which the quorum and the payee are each sent: 2250 chain entries in 755 past transactions, 465.4 MB of transaction info - 635.4 KB per token; the largest past transaction alone is 570 KB; the quorum's Rubix process (.122:20000): 38 MB before the transfer, 1527 MB at its peak (+1489 MB), 1098 MB after; the payer's Rubix process (.131:20700): 1416 MB before the transfer, 3601 MB at its peak (+2185 MB), 3601 MB after; the payee's Rubix process (.121:20300): 28 MB before the transfer, 1526 MB at its peak (+1498 MB), 1098 MB after | S7 WRONG: for the same 250 tokens, the quorum's memory followed how much history they carry (history x9.1, quorum memory x14.9: +611 MB against +41 MB) - a node is sent each token's whole chain with every past transaction's full info (core/sync.go:36-83), so tokens that travelled together cost N x N; S2: 100 tokens carrying 62.0 MB of past transactions (heavy history) - the quorum's Rubix grew +196 MB, the payer's +336 MB, the payee's +158 MB; the transfer took 5.8s; S3: 250 tokens carrying 156.5 MB of past transactions (heavy history) - the quorum's Rubix grew +611 MB, the payer's +574 MB, the payee's +674 MB; the transfer took 13.3s; S4: 250 tokens carrying 17.3 MB of past transactions (light history) - the quorum's Rubix grew +41 MB, the payer's +65 MB, the payee's +58 MB; the transfer took 2.6s; S5: 500 tokens carrying 313.0 MB of past transactions (heavy history) - the quorum's Rubix grew +1341 MB, the payer's +458 MB, the payee's +1347 MB; the transfer took 23.4s; S6: 750 tokens carrying 465.4 MB of past transactions (heavy history) - the quorum's Rubix grew +1489 MB, the payer's +2185 MB, the payee's +1498 MB; the transfer took 34.8s | run once, without delay: time-boxed, so a delayed rerun would spend its window waiting for the fullnode",
+      "db": "ok",
+      "fullnode": "12/13 accepted by all 4, 2 rejected (prev-txn mismatch, fullnode behind) by .101, fullnodes DISAGREE on 1",
+      "seconds": 275.31,
+      "db_checks": [
+        {
+          "check": "persisted",
+          "ok": true,
+          "detail": "every transaction that went through is recorded by both sides",
+          "missing": [],
+          "how": "each accepted transaction's ID looked up in `transactions` on the sender's node, and a `transaction_units` row crediting the receiver's DID looked up on the receiver's node"
+        },
+        {
+          "check": "conserved",
+          "ok": true,
+          "detail": "value balanced (+1132.000 RBT came in from the faucet)",
+          "moved": 1132.0,
+          "expected": 1132.0,
+          "how": "each participant's held RBT (its `tokens` rows Free, Locked, Committed, Pledged, QuorumPledged, BurntForFT) summed before and after; the change compared with what came in and went out in the case's transactions"
+        },
+        {
+          "check": "no_locks",
+          "ok": true,
+          "detail": "nothing left locked",
+          "how": "each participant's Locked RBT rows in `tokens` compared before and after"
+        },
+        {
+          "check": "rows_valid",
+          "ok": true,
+          "detail": "wallet records consistent",
+          "raw": [],
+          "how": "every changed row checked: a new token has a `tokenchain` row, its value is a legal token value (1, 0.5, 0.1, 0.05, 0.01, 0.005, 0.001), a split parent is no longer Free, no value changed in place, the `token_denom` counters moved with the Free rows"
+        },
+        {
+          "check": "fullnode",
+          "ok": false,
+          "detail": "fullnodes DISAGREE on 1 transaction(s) - fullnodes: .101 accepted 12/13, REJECTED 2 (prev-txn mismatch, fullnode behind); .102 accepted 13/13; .103 accepted 13/13; .104 accepted 13/13",
+          "rejected": {
+            "ecf31a0d305194e6e36d540b9c84aecd4a99319569dd639c968c7b6eabe13166": "processSingleTransaction: failed to validate transaction: ValidateTransaction: TokenChainIntigrityCheck: token 60001_125236 (pledge:bafybmic4vcqhgwi3wfmet4h56cpk3zvdsfvbxmd4irtf5fvdhbdud5phwi) chain mismatch after sync from bafybmic4vcqhgwi3wfmet4h56cpk3zvdsfvbxmd4irtf5fvdhbdud5phwi: local latest 59c60efe2bfce9765f240e3d1b5cc588004f93692bd8f2dd11a7eef36f25b6d8 != expected bd1238a0af142360b2c120f232f36169009176ecca821856d6003066eab08012",
+            "f428d0c044a726370df58cb410eb533dae08305672edaceae00e3a9e68a2ca00": "processSingleTransaction: failed to validate transaction: ValidateTransaction: TokenChainIntigrityCheck: token 60001_2154494 (pledge:bafybmihpujtqxdfvymlrwmlzi4lbzs4ikdqyemiwvju5trn3lczrzju4ke) chain mismatch after sync from bafybmihpujtqxdfvymlrwmlzi4lbzs4ikdqyemiwvju5trn3lczrzju4ke: local latest efa46ac7a91015acfaf4f3234d085c6b74663bc3a4b27e829f4ae5af0cc2a385 != expected 6f408e11756ec0bfedb4c6d4b2cccbb9f8348637eef55444fa307354ec6671e3"
+          },
+          "status": {
+            "3c95c9f6854448290c41e556383fa42d9904d367c8765ce08caa3af61cd7689e": "accepted",
+            "6f875e296f9d8681f4fd2383e63320908b27d6b3c9eb56043dcb47f7b1991bfd": "accepted",
+            "27fa523d75fdcf35d1cfd758ec8d7b4cd9617584f7de0c1bd55db85642d610eb": "accepted",
+            "ecf31a0d305194e6e36d540b9c84aecd4a99319569dd639c968c7b6eabe13166": "rejected",
+            "dd0a455e7dba8ae75296cc2cedb112ab926b3aedeab3b5a1159f20385cfe1659": "accepted",
+            "f53fff98f699affa9f7d511443e902b550e4af4e201468ea707dea74deaaf60c": "accepted",
+            "f428d0c044a726370df58cb410eb533dae08305672edaceae00e3a9e68a2ca00": "accepted",
+            "16fe1c6ad80b831e5ace658658074b66f92d7cc4c0f685d26d88d25d170371ef": "accepted",
+            "a3616eebbb25ffa0dddb7300686a08b3f817673be5299558d346546a920702d3": "accepted",
+            "5d9938e5a8051219f811f15e786523e321cd6117e1ae37f4b63e7ce5664cca9f": "accepted",
+            "d80d3c374b927e45e8a75c1c68df7ba56674df31fa05fa899e945508daafd360": "accepted",
+            "89aadd7249006ab31009fa4f0a986178fd1bed4a205f3833ca0ecbbdfa0c9da7": "accepted",
+            "52e5478cb54f1cb5ebd69620d423fd0579a774a23fd50714969f90ffd8639a83": "accepted"
+          },
+          "per_fullnode": {
+            "192.168.1.101": {
+              "accepted": 12,
+              "rejected": {
+                "ecf31a0d305194e6e36d540b9c84aecd4a99319569dd639c968c7b6eabe13166": "processSingleTransaction: failed to validate transaction: ValidateTransaction: TokenChainIntigrityCheck: token 60001_125236 (pledge:bafybmic4vcqhgwi3wfmet4h56cpk3zvdsfvbxmd4irtf5fvdhbdud5phwi) chain mismatch after sync from bafybmic4vcqhgwi3wfmet4h56cpk3zvdsfvbxmd4irtf5fvdhbdud5phwi: local latest 59c60efe2bfce9765f240e3d1b5cc588004f93692bd8f2dd11a7eef36f25b6d8 != expected bd1238a0af142360b2c120f232f36169009176ecca821856d6003066eab08012",
+                "f428d0c044a726370df58cb410eb533dae08305672edaceae00e3a9e68a2ca00": "processSingleTransaction: failed to validate transaction: ValidateTransaction: TokenChainIntigrityCheck: token 60001_2154494 (pledge:bafybmihpujtqxdfvymlrwmlzi4lbzs4ikdqyemiwvju5trn3lczrzju4ke) chain mismatch after sync from bafybmihpujtqxdfvymlrwmlzi4lbzs4ikdqyemiwvju5trn3lczrzju4ke: local latest efa46ac7a91015acfaf4f3234d085c6b74663bc3a4b27e829f4ae5af0cc2a385 != expected 6f408e11756ec0bfedb4c6d4b2cccbb9f8348637eef55444fa307354ec6671e3"
+              },
+              "not_seen": []
+            },
+            "192.168.1.102": {
+              "accepted": 13,
+              "rejected": {},
+              "not_seen": []
+            },
+            "192.168.1.103": {
+              "accepted": 13,
+              "rejected": {},
+              "not_seen": []
+            },
+            "192.168.1.104": {
+              "accepted": 13,
+              "rejected": {},
+              "not_seen": []
+            }
+          },
+          "disagree": [
+            "ecf31a0d305194e6e36d540b9c84aecd4a99319569dd639c968c7b6eabe13166"
+          ],
+          "unreadable": [],
+          "how": "each accepted transaction looked up on every fullnode: `fullnode_transactions` (accepted) and `fullnode_invalid_transactions` (rejected, with the reason)"
+        }
+      ],
+      "steps": [
+        {
+          "id": "S1",
+          "title": "Set-up",
+          "does": "find the wallets holding 250+ whole Free tokens with no pledge, nothing Locked and matching counters; measure the history a node is sent for their next 250 tokens",
+          "expect": "at least one such wallet",
+          "outcome": "PASS",
+          "outcome_means": "Rubix did everything this step requires, and every check after it held.",
+          "wrong": [],
+          "damage": [],
+          "stopped": "Ran to its end (no Rubix call - reads and checks only).",
+          "calls": "no Rubix transaction call in this step",
+          "checks": [],
+          "notes": [
+            "8 wallet(s) hold 250+ whole tokens; the history a node is sent for their next 250 tokens: 70.8 to 638.5 KB per token"
+          ],
+          "seconds": 0.0
+        },
+        {
+          "id": "S2",
+          "title": "100 tokens, heaviest history",
+          "does": "the payer = the wallet whose next 100 whole tokens carry the heaviest history (KB of past transactions per token); a payee and a quorum on nodes that have never seen those tokens; the payer pays the payee 100 RBT through the quorum, while the lab reads the Rubix memory of all three every 2s",
+          "expect": "accepted and credited to the payee, or refused with a stated reason within 240s; no node restarted, nothing Locked",
+          "outcome": "PASS",
+          "outcome_means": "Rubix did everything this step requires, and every check after it held.",
+          "wrong": [],
+          "damage": [],
+          "stopped": "Ran to its end: 2 calls, all accepted.",
+          "calls": "2 calls: 2 accepted (2 credited to the receiver)",
+          "checks": [],
+          "notes": [
+            "the heavy-history payer (.131:20700) pays the S2 payee (.107:20300) 100 RBT = 100 whole tokens, through the S2 quorum (.108:20100), whose node has never seen these tokens",
+            "the history of those 100 tokens, which the quorum and the payee are each sent: 300 chain entries in 105 past transactions, 62.0 MB of transaction info - 634.6 KB per token; the largest past transaction alone is 570 KB",
+            "the quorum's Rubix process (.108:20100): 33 MB before the transfer, 229 MB at its peak (+196 MB), 183 MB after",
+            "the payer's Rubix process (.131:20700): 48 MB before the transfer, 384 MB at its peak (+336 MB), 384 MB after",
+            "the payee's Rubix process (.107:20300): 48 MB before the transfer, 206 MB at its peak (+158 MB), 202 MB after"
+          ],
+          "seconds": 13.9
+        },
+        {
+          "id": "S3",
+          "title": "250 tokens, heaviest history",
+          "does": "the payer = the wallet whose next 250 whole tokens carry the heaviest history (KB of past transactions per token); a payee and a quorum on nodes that have never seen those tokens; the payer pays the payee 250 RBT through the quorum, while the lab reads the Rubix memory of all three every 2s",
+          "expect": "accepted and credited to the payee, or refused with a stated reason within 240s; no node restarted, nothing Locked",
+          "outcome": "PASS",
+          "outcome_means": "Rubix did everything this step requires, and every check after it held.",
+          "wrong": [],
+          "damage": [],
+          "stopped": "Ran to its end: 2 calls, all accepted.",
+          "calls": "2 calls: 2 accepted (2 credited to the receiver)",
+          "checks": [],
+          "notes": [
+            "the heavy-history payer (.131:20700) pays the S3 payee (.110:20300) 250 RBT = 250 whole tokens, through the S3 quorum (.111:20000), whose node has never seen these tokens",
+            "the history of those 250 tokens, which the quorum and the payee are each sent: 750 chain entries in 253 past transactions, 156.5 MB of transaction info - 641.0 KB per token; the largest past transaction alone is 570 KB",
+            "the quorum's Rubix process (.111:20000): 54 MB before the transfer, 665 MB at its peak (+611 MB), 155 MB after",
+            "the payer's Rubix process (.131:20700): 384 MB before the transfer, 958 MB at its peak (+574 MB), 958 MB after",
+            "the payee's Rubix process (.110:20300): 46 MB before the transfer, 720 MB at its peak (+674 MB), 411 MB after"
+          ],
+          "seconds": 29.0
+        },
+        {
+          "id": "S4",
+          "title": "250 tokens, lightest history",
+          "does": "the payer = the wallet whose next 250 whole tokens carry the lightest history (KB of past transactions per token); a payee and a quorum on nodes that have never seen those tokens; the payer pays the payee 250 RBT through the quorum, while the lab reads the Rubix memory of all three every 2s",
+          "expect": "accepted and credited to the payee, or refused with a stated reason within 240s; no node restarted, nothing Locked",
+          "outcome": "PASS",
+          "outcome_means": "Rubix did everything this step requires, and every check after it held.",
+          "wrong": [],
+          "damage": [],
+          "stopped": "Ran to its end: 2 calls, all accepted.",
+          "calls": "2 calls: 2 accepted (2 credited to the receiver)",
+          "checks": [],
+          "notes": [
+            "the light-history payer (.116:20100) pays the S4 payee (.112:20300) 250 RBT = 250 whole tokens, through the S4 quorum (.113:20000), whose node has never seen these tokens",
+            "the history of those 250 tokens, which the quorum and the payee are each sent: 500 chain entries in 252 past transactions, 17.3 MB of transaction info - 70.8 KB per token; the largest past transaction alone is 70 KB",
+            "the quorum's Rubix process (.113:20000): 48 MB before the transfer, 89 MB at its peak (+41 MB), 89 MB after",
+            "the payer's Rubix process (.116:20100): 51 MB before the transfer, 116 MB at its peak (+65 MB), 116 MB after",
+            "the payee's Rubix process (.112:20300): 48 MB before the transfer, 106 MB at its peak (+58 MB), 94 MB after"
+          ],
+          "seconds": 10.9
+        },
+        {
+          "id": "S5",
+          "title": "500 tokens, heaviest history",
+          "does": "the payer = the wallet whose next 500 whole tokens carry the heaviest history (KB of past transactions per token); a payee and a quorum on nodes that have never seen those tokens; the payer pays the payee 500 RBT through the quorum, while the lab reads the Rubix memory of all three every 2s",
+          "expect": "accepted and credited to the payee, or refused with a stated reason within 240s; no node restarted, nothing Locked",
+          "outcome": "PASS",
+          "outcome_means": "Rubix did everything this step requires, and every check after it held.",
+          "wrong": [],
+          "damage": [],
+          "stopped": "Ran to its end: 3 calls, all accepted.",
+          "calls": "3 calls: 3 accepted (3 credited to the receiver)",
+          "checks": [],
+          "notes": [
+            "the heavy-history payer (.131:20700) pays the S5 payee (.118:20300) 500 RBT = 500 whole tokens, through the S5 quorum (.119:20000), whose node has never seen these tokens",
+            "the history of those 500 tokens, which the quorum and the payee are each sent: 1500 chain entries in 504 past transactions, 313.0 MB of transaction info - 641.0 KB per token; the largest past transaction alone is 570 KB",
+            "the quorum's Rubix process (.119:20000): 34 MB before the transfer, 1375 MB at its peak (+1341 MB), 217 MB after",
+            "the payer's Rubix process (.131:20700): 958 MB before the transfer, 1416 MB at its peak (+458 MB), 1416 MB after",
+            "the payee's Rubix process (.118:20300): 39 MB before the transfer, 1386 MB at its peak (+1347 MB), 761 MB after"
+          ],
+          "seconds": 50.0
+        },
+        {
+          "id": "S6",
+          "title": "750 tokens, heaviest history",
+          "does": "the payer = the wallet whose next 750 whole tokens carry the heaviest history (KB of past transactions per token); a payee and a quorum on nodes that have never seen those tokens; the payer pays the payee 750 RBT through the quorum, while the lab reads the Rubix memory of all three every 2s",
+          "expect": "accepted and credited to the payee, or refused with a stated reason within 240s; no node restarted, nothing Locked",
+          "outcome": "PASS",
+          "outcome_means": "Rubix did everything this step requires, and every check after it held.",
+          "wrong": [],
+          "damage": [],
+          "stopped": "Ran to its end: 4 calls, all accepted.",
+          "calls": "4 calls: 4 accepted (4 credited to the receiver)",
+          "checks": [],
+          "notes": [
+            "the heavy-history payer (.131:20700) pays the S6 payee (.121:20300) 750 RBT = 750 whole tokens, through the S6 quorum (.122:20000), whose node has never seen these tokens",
+            "the history of those 750 tokens, which the quorum and the payee are each sent: 2250 chain entries in 755 past transactions, 465.4 MB of transaction info - 635.4 KB per token; the largest past transaction alone is 570 KB",
+            "the quorum's Rubix process (.122:20000): 38 MB before the transfer, 1527 MB at its peak (+1489 MB), 1098 MB after",
+            "the payer's Rubix process (.131:20700): 1416 MB before the transfer, 3601 MB at its peak (+2185 MB), 3601 MB after",
+            "the payee's Rubix process (.121:20300): 28 MB before the transfer, 1526 MB at its peak (+1498 MB), 1098 MB after"
+          ],
+          "seconds": 72.8
+        },
+        {
+          "id": "S7",
+          "title": "What the memory follows",
+          "does": "set the two 250-token transfers side by side: the size of the tokens' history against the quorum's memory growth",
+          "expect": "the same number of tokens costs the quorum about the same memory whatever their history: a history x1.5 larger or more must not take x1.5 the memory",
+          "outcome": "WRONG",
+          "outcome_means": "Rubix gave a wrong result.",
+          "wrong": [
+            "for the same 250 tokens, the quorum's memory followed how much history they carry (history x9.1, quorum memory x14.9: +611 MB against +41 MB) - a node is sent each token's whole chain with every past transaction's full info (core/sync.go:36-83), so tokens that travelled together cost N x N"
+          ],
+          "damage": [],
+          "stopped": "Ran to its end (no Rubix call - reads and checks only).",
+          "calls": "no Rubix transaction call in this step",
+          "checks": [
+            {
+              "ok": false,
+              "detail": "for the same 250 tokens, the quorum's memory followed how much history they carry (history x9.1, quorum memory x14.9: +611 MB against +41 MB) - a node is sent each token's whole chain with every past transaction's full info (core/sync.go:36-83), so tokens that travelled together cost N x N"
+            }
+          ],
+          "notes": [
+            "S2: 100 tokens carrying 62.0 MB of past transactions (heavy history) - the quorum's Rubix grew +196 MB, the payer's +336 MB, the payee's +158 MB; the transfer took 5.8s",
+            "S3: 250 tokens carrying 156.5 MB of past transactions (heavy history) - the quorum's Rubix grew +611 MB, the payer's +574 MB, the payee's +674 MB; the transfer took 13.3s",
+            "S4: 250 tokens carrying 17.3 MB of past transactions (light history) - the quorum's Rubix grew +41 MB, the payer's +65 MB, the payee's +58 MB; the transfer took 2.6s",
+            "S5: 500 tokens carrying 313.0 MB of past transactions (heavy history) - the quorum's Rubix grew +1341 MB, the payer's +458 MB, the payee's +1347 MB; the transfer took 23.4s",
+            "S6: 750 tokens carrying 465.4 MB of past transactions (heavy history) - the quorum's Rubix grew +1489 MB, the payer's +2185 MB, the payee's +1498 MB; the transfer took 34.8s"
+          ],
+          "seconds": 0.0
+        }
+      ],
+      "decided_by": "S7 (What the memory follows) WRONG: the same 250 tokens took the quorum x14.9 the memory when their history was x9.1 larger (+611 MB against +41 MB)"
+    }
+  ]
+}

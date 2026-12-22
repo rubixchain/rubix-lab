@@ -99,15 +99,19 @@ journalctl -u rubixgoplatform@0 -f                       # the service: starts, 
 
 ## The node console - switching between a machine's nodes
 
-Every machine with nodes has a console: a status table of its nodes, and
-each node's live log one key away. Same keys wherever you open it:
+Every machine with nodes has a console, and it always shows node logs: while
+a test run uses nodes on the machine, the live logs of those nodes; otherwise
+the live logs of every node on it - several logs as one stream, each line led
+by its node number (`n0 |` ... `n8 |`). Same keys wherever you open it (a key
+takes over for 5 minutes, or until `a`):
 
 | Key | Shows |
 |---|---|
-| (start) | status table, refreshed every 5s: slot, port, service, API, DIDs, peers, log size, last log line |
-| `0`–`8` | that node's live log |
+| (start) | the automatic view: the test's nodes' logs, else every node's log |
+| `0`–`8` | only that node's live log |
 | `j` | the same node's service events (start, crash, restart) |
-| `s` | back to the status table |
+| `s` | the status table, refreshed every 5s: slot, port, service, API, DIDs, peers, log size, last log line |
+| `a` | back to the automatic view |
 | `q` | leave - the nodes keep running, they are services, not this window |
 
 **At the machine:** it opens on the screen by itself at login, maximised,

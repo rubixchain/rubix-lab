@@ -97,7 +97,8 @@ HOW_TO_READ = [
     ("Database", "transactions = one row per transaction a node took part in, with its info (tokens, quorum, "
                  "pledge); transaction_units = which DID on the node it counts for (the receiver's row = "
                  "credited); tokens = one row per token the node knows, with its owner DID and status; "
-                 "tokenchain = each token's history, one entry per transaction; token_denom = the per-DID "
+                 "tokenchain = each token's history, one entry per transaction, numbered from 0 (its mint), "
+                 "so 'entry 204' is a token's 205th entry; token_denom = the per-DID "
                  "count of Free tokens of each value."),
     ("Names", "DIDs are named by their role in the case (Q, A (payer), H3 (holder)); others by their first 16 "
               "characters. .107:20300 = machine 192.168.1.107, the node whose API is port 20300 (slot 3). "
@@ -325,17 +326,20 @@ def step_overview(st, names=None):
             "seconds": st.get("seconds")}
 
 
-def decided_by(status, steps, names):
+def decided_by(status, steps, names, titles=True):
+    """titles=False leaves the step titles out (the summary table on page 1,
+    where every finding must fit)."""
     bad = [s for s in steps if s.get("outcome") in ("WRONG", "DAMAGE")]
     if status == "FAIL" and bad:
         out = []
         for s in bad:
+            head = "{} ({}) {}".format(s.get("id"), s.get("title"), s.get("outcome")) if titles \
+                else "{} {}".format(s.get("id"), s.get("outcome"))
             # A case may say in one sentence what the step found (data "finding",
             # chain/chain_cases.py) - plainer than the first of its checks.
             finding = (s.get("data") or {}).get("finding")
             if finding:
-                out.append("{} ({}) {}: {}".format(s.get("id"), s.get("title"), s.get("outcome"),
-                                                  tidy(finding, names)))
+                out.append("{}: {}".format(head, tidy(finding, names)))
                 continue
             why = ((s.get("wrong") or []) + (s.get("damage") or []) + [s.get("summary") or ""])[0]
             ref = [c for c in s.get("calls") or [] if not c.get("accepted")]
@@ -343,7 +347,7 @@ def decided_by(status, steps, names):
                 f = ref[0]
                 why = "{} call(s) refused; the first: {}, {} - {}".format(
                     len(ref), _parties(f, names), _what(f), rubix_reasons.sentence(f.get("reason"), names))
-            out.append("{} ({}) {}: {}".format(s.get("id"), s.get("title"), s.get("outcome"), tidy(why, names)))
+            out.append("{}: {}".format(head, tidy(why, names)))
         return "; ".join(out)
     nr = [s for s in steps if s.get("outcome") in ("NOT RUN", "HARDWARE")]
     if status == "SKIP" and nr:
@@ -503,12 +507,12 @@ def build_pdf(path, title, meta, rows, timing_ids=(), evidence=None, info=None):
         names = case_names(ev, base)
         # A pass says it in the case's own words; a failure or a NOT RUN by the
         # step that decided it.
-        said = (decided_by(r["status"], ev.get("steps") or [], names) if r["status"] != "PASS" else "") \
-            or r.get("actual")
+        said = (decided_by(r["status"], ev.get("steps") or [], names, titles=False)
+                if r["status"] != "PASS" else "") or r.get("actual")
         data.append([P("<b>{}</b>".format(_esc(r["test_id"])), "cell"),
                      P(coloured(STATUS_WORDS.get(r["status"], r["status"]), r["status"]), "cell"),
                      P(_t(r.get("case"), names, 260), "cell"),
-                     P(_t(said, names, 520), "cell")])
+                     P(_t(said, names, 800), "cell")])
     el.append(table(data, (0.17, 0.08, 0.33, 0.42), zebra=True))
 
     # ---- 2. How to read ---------------------------------------------------

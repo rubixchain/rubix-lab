@@ -282,8 +282,9 @@ def fail_after_signing(ctx, ci):
         p.update(Q=Q, Q2=Q2, A=A, B=B, C=C, T=T,
                  notes=[kit_mod.who(Q, "Q"), kit_mod.who(Q2, "Q2"), kit_mod.who(A, "A"), kit_mod.who(B, "B"),
                         kit_mod.who(C, "C (on Q's node)"), kit_mod.who(Qs, "Qs (set-up only)"),
-                        "A holds one whole token, {} ({} chain entries); Q's node restarted so Q is the only "
-                        "quorum set up there".format(T, A["tokens"][0][1])])
+                        "A holds one whole token, {} - its chain has {} entries, numbered 0 (the mint) to {}; "
+                        "Q's node restarted so Q is the only quorum set up there".format(
+                            T, A["tokens"][0][1], int(A["tokens"][0][1]) - 1)])
         return True, ""
     if kit_mod.set_up(run, p, setup).outcome != steps.PASS:
         kit.evidence()

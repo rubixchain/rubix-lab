@@ -1028,6 +1028,32 @@ def load_fleet(hosts_path=DEFAULT_HOSTS):
     return hosts, fleet_inventory.fleet(hosts)
 
 
+def excluded_by_machine(lines):
+    """discover_pool's "ip:port - reason" lines, one per machine and reason for
+    the report: ".141: 9 node(s) - unreachable (timed out)" instead of nine."""
+    groups, order = {}, []
+    for line in lines:
+        m = re.match(r"^(\d+\.\d+\.\d+\.\d+):(\d+) - (.*)$", line)
+        if not m:
+            key = (line, "")
+        else:
+            reason = re.sub(r"^(\w+) \(\1 \((.*)\)\)$", r"\1 (\2)", m.group(3))
+            key = (m.group(1), reason)
+        if key not in groups:
+            order.append(key)
+        groups.setdefault(key, []).append(m.group(2) if m else None)
+    out = []
+    for ip, reason in order:
+        ports = groups[(ip, reason)]
+        if not reason:
+            out.append(ip)
+        elif len(ports) == 1:
+            out.append("{}:{} - {}".format(ip, ports[0], reason))
+        else:
+            out.append("{}: {} node(s) - {}".format(ip, len(ports), reason))
+    return "; ".join(out)
+
+
 def discover_pool(specs, timeout):
     """Every reachable pool node and ALL of its DIDs. `specs` are fleet.py
     nodes; each node returned is {"host": "ip:port", "machine", "slot",
@@ -1690,7 +1716,7 @@ def main():
             ("Hosts file", args.hosts),
             ("Pool", "{} node(s) on {} machine(s), {} DID(s); excluded: {}".format(
                 len(pool_nodes), len(set(n["machine"] for n in pool_nodes)), len(fleet),
-                "; ".join(excluded) or "none")),
+                excluded_by_machine(excluded) or "none")),
             ("Participants", "per unit (node = last octet of 192.168.1.x : API port; "
                              "s=senders r=receivers q=quorums) - " + (participants or "none")),
             ("Funding", "faucet {}... on {}:{}, signed by faucet quorum {}... on {}:{}; "

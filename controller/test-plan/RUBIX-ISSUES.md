@@ -23,8 +23,8 @@ failing on the fleet.
 |---|---|---|---|
 | R-01 | Concurrent pledges/splits on one DID deadlock on `token_denom` | CONFIRMED, still on development a0549cac (WALLET-PREP 12 of 30, FT-01 S5/S6) | 2026-12-03 |
 | R-02 | `token_denom` counter left wrong after a failed pledge | CONFIRMED | 2026-11-05 |
-| R-03 | Rubix nodes grow with large transactions until the kernel kills them | SUSPECTED cause; seen again on a0549cac (WALLET-01's quorum .108 restarted after its 1,000 RBT transfer, .108 at 3.8% memory; the faucet quorum restarted 8 times by the lab at 4.2-6.3 GB) | 2026-12-03 |
-| R-04 | A quorum killed mid-transfer leaves the sender's token stuck | CONFIRMED (four times), still on a0549cac (FAIL-01 S4: token 60001_195733 refused at S4-S7) | 2026-12-03 |
+| R-03 | Rubix nodes grow with large transactions until the kernel kills them | CAUSE CONFIRMED 2026-12-07 (chain/HISTORY-SIZE, c7a9bd05): memory follows the size of the history sent with the tokens - the same 250 tokens took a quorum +611 MB with 156.5 MB of history, +41 MB with 17.3 MB; 750 tokens: quorum +1.5 GB, payee +1.5 GB, payer to 3.6 GB | 2026-12-07 |
+| R-04 | A quorum killed mid-transfer leaves the sender's token stuck | CONFIRMED (five times); cause located and reproduced WITHOUT a kill 2026-12-07 (chain/FAIL-AFTER-SIGNING S2-S3, c7a9bd05) | 2026-12-07 |
 | R-05 | A quorum holding exactly the value is refused (float compare) | CONFIRMED (twice) | 2026-11-03 |
 | R-06 | Transfer reports success, receiver never gets the tokens | CONFIRMED | 2026-11-05 |
 | R-07 | NFT and contract chains fork on simultaneous executes | CONFIRMED, still on development a0549cac (12-03: 3 NFTs and 3 contracts forked at position 6) | 2026-12-03 |
@@ -52,10 +52,10 @@ failing on the fleet.
 | R-29 | Concurrent pledges on one quorum lose their token locks (~400 at once) | SUSPECTED cause | 2026-11-03 |
 | R-30 | The pledge lock plans from `token_denom` counters and never checks what it locked | CONFIRMED code path | 2026-11-03 |
 | R-31 | A faucet-minted whole token refused by the allowlist, naming another minter | SUSPECTED, lead: chains without their genesis | 2026-11-06 |
-| R-32 | A transfer recorded by the receiver's node but never credited to the receiver | CONFIRMED (data, code path, log) | 2026-11-06 |
+| R-32 | A transfer recorded by the receiver's node but never credited to the receiver | CONFIRMED (data, code path, log); reproduced on demand 2026-12-07 (chain/FAIL-AFTER-SIGNING S5, c7a9bd05) | 2026-12-07 |
 | R-33 | A quorum refuses a token "chain mismatch after sync" with no kill involved | SUSPECTED, 780 tokens measured | 2026-11-06 |
 | R-34 | One RBT counted on two wallets after concurrent sends on one machine | SUSPECTED, tokens found | 2026-11-06 |
-| R-35 | A quorum's pledge for a payment that failed after signing is never released | SUSPECTED, code path (c7a9bd05); lab check built, not run | 2026-12-07 |
+| R-35 | A quorum's pledge for a payment that failed after signing is never released | CONFIRMED 2026-12-07 (chain/FAIL-AFTER-SIGNING S6, c7a9bd05) | 2026-12-07 |
 
 **First run 2026-11-13** (report `catalogue_issues_2026-11-13_17-22-41`, on
 9ccac171): REPRODUCED R-25 + R-15 (QUORUM-SETUP), R-20 (CLOCK-EDGE, 1 refusal
@@ -219,6 +219,30 @@ only on tokens with a broken chain, which the checks never use).
   copies of an N-token `info`: N x N. Lab check: `chain/` HISTORY-SIZE (the same
   250 tokens' worth with heavy and light histories, memory of quorum, payer and
   payee).
+- **Measured 2026-12-07 (c7a9bd05, report `catalogue_chain_2026-12-07_16-44-35`):**
+  one transfer at a time, each through a quorum and to a payee whose nodes had
+  never seen the tokens; Rubix RSS read every 2 s over SSH.
+
+  | Step | Tokens | History sent (each to quorum and payee) | Quorum | Payee | Payer (RSS after) | Took |
+  |---|---|---|---|---|---|---|
+  | S2 heavy | 100 | 62.0 MB | +196 MB | +158 MB | 384 MB | 5.8 s |
+  | S3 heavy | 250 | 156.5 MB | +611 MB | +674 MB | 958 MB | 13.3 s |
+  | S4 light | 250 | 17.3 MB | +41 MB | +58 MB | 116 MB | 2.6 s |
+  | S5 heavy | 500 | 313.0 MB | +1,341 MB | +1,347 MB | 1,416 MB | 23.4 s |
+  | S6 heavy | 750 | 465.4 MB | +1,489 MB | +1,498 MB | 3,601 MB | 34.8 s |
+
+  The same 250 tokens cost the quorum x14.9 the memory when their history was x9.1
+  larger: memory follows the BYTES of history sent (about 3-4x them), not the token
+  count. The heavy payer's 1,600 tokens had all arrived in one transaction
+  (`a648acc0...`), whose `info` is 570 KB, so every one of them carries those 570 KB
+  again: 250 tokens = 142 MB of one transaction repeated. That is the N x N. The
+  payer serves the chain twice (to the quorum and to the payee) and kept its
+  memory (3.6 GB after S6). No refusal up to 750; the 750-token transfer took 34.8 s
+  against the sync's single-response 30 s timeout (`core/sync.go:283`) - a bigger
+  heavy transfer may meet it (not tested).
+- **Fix needed (the sync part):** send each past transaction once per sync, not
+  once per token (dedupe by transaction ID), or send only the entries the asking
+  node lacks, and page the response instead of one 30 s answer.
 - **Likely cause (not proven, no pprof in the build):** `types/pubsub.go:173`
   starts one goroutine per published message with no limit
   (`go ps.invokeCallback(...)`). On a node with a quorum set up, each one runs
@@ -272,6 +296,18 @@ only on tokens with a broken chain, which the checks never use).
   R-33: on 2026-11-06, 451 tokens had such an entry on .110:20000 alone.
   Lab check: `chain/` FAIL-AFTER-SIGNING (makes the sender's save fail with a
   table lock, no kill).
+- **Reproduced without a kill 2026-12-07 (c7a9bd05, FAIL-AFTER-SIGNING S2-S3):**
+  a lock on `transaction_units` on A's node (.108:20300) made A's post-consensus
+  save time out after 20.6 s ("Failed to persist transaction: ... insert
+  transaction unit: ... statement timeout (SQLSTATE 57014)") - after Q
+  (.131:20800) had signed. A kept token 60001_182757 Free at entry 204
+  (`9ddde088`), and so did all four fullnodes (the payment was never published);
+  Q's copy ended at entry 205 = the failed payment `48864a74`. The next payment
+  of the token through Q, with no lock, was refused: `TokenChainIntigrityCheck:
+  token 60001_182757 (rbt) chain mismatch after sync from A: local latest
+  48864a74 != expected 9ddde088`. Through Q2 it went through (S4), leaving the
+  token with two histories in the fleet: entry 205 is `48864a74` on Q's node and
+  `c4951bb3` everywhere else.
 - **Fix needed:** write the quorum's chain entry only after consensus completes;
   or, on startup and in the sync, drop a latest entry whose transaction the
   initiator does not have. The sync must not skip when its own latest entry is
@@ -902,8 +938,19 @@ only on tokens with a broken chain, which the checks never use).
   `2026-11-05T19:49:01.886+0530 [ERROR] Main.Core: SendTokens: Failed to persist
   receiver token state: err="transfer: token "60001_167753" previous_transaction_id
   mismatch"`. CONFIRMED: data, code path and log agree.
-- **Still to read:** which token the transaction itself carries (a fullnode's
-  `transactions.info` for this ID), and the receiver's row for 60001_156063.
+- **Reproduced on demand 2026-12-07 (c7a9bd05, FAIL-AFTER-SIGNING S5):** after
+  R-04's leftover (above), B (.107:20300) paid the token 60001_182757 to C, a DID
+  on Q's node (.131:20800), through Q2. B was told success (tx `e0a8ff0b...`) and
+  all four fullnodes accepted it, but C was never credited. C's node logged
+  `applyTokenChainFromSync: FORK DETECTED - local chain diverges from remote chain:
+  tokenID=60001_182757 position=205 localTxID=48864a74... remoteTxID=c4951bb3...`
+  and then `SendTokens: Failed to persist receiver token state: ... previous
+  transaction id mismatch for token "60001_182757"`; its row for the token stayed
+  Free under A's DID at entry 204. 1 RBT is held by nobody. The row is the one Q's
+  validation sync created in S2 (owner A, A's tip), never moved since: the frozen
+  row described above, here met together with the failed payment's leftover entry
+  (the FORK line). A deterministic trigger for this issue: any failed payment
+  through a quorum, then the token paid to a DID on that quorum's node.
 - **Fix needed:** the receive path must take over a copy row (owner DID, status
   Free, the chain's latest position and transaction) before the continuity
   check, and persist exactly the tokens the transaction carries; better, a
@@ -982,6 +1029,11 @@ only on tokens with a broken chain, which the checks never use).
 - **Fix needed:** write the quorum's chain entry and its pledge only after the
   sender confirms, or undo both when consensus does not complete (a sweep at
   startup and on a timeout, like `STARTUP_LOCK_SWEEP`).
+- **CONFIRMED 2026-12-07 (c7a9bd05, FAIL-AFTER-SIGNING S6):** after the failed
+  payment `48864a74...` (R-04 above), Q (.131:20800) still held token 60001_104637
+  (1.000 RBT) Pledged for it 120 s after the token had moved on through Q2 and
+  then to C, and its `unpledge_sequence_info` row was still queued. Nothing will
+  ever release it.
 - **Confirm with:** `chain/` FAIL-AFTER-SIGNING S2-S6 (`test_runner.py --cases chain`).
 
 ## G. Found 2026-11-05
