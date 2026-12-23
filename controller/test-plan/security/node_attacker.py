@@ -321,6 +321,32 @@ def my_ip():
         s.close()
 
 
+def network_mode(ip):
+    """Whether this machine is really ON the lab network, or behind something.
+
+    It matters most in a VM. Bridged, the VM takes its own 192.168.1.x and is a
+    host like any other - which is what an attacker is. Behind NAT (every
+    hypervisor's default) its probes still REACH the nodes, but they arrive
+    carrying the HOST's address, so the targets never see the VM at all: any
+    rule written per source address judges the host instead, and SSDP multicast
+    does not cross the NAT, so the router part finds nothing. Host-only reaches
+    no node.
+
+    Returns (ok, one line saying what was found)."""
+    if not ip:
+        return False, ("this machine has no route to the lab network at all - "
+                       "nothing here can reach a node")
+    if ip.startswith(LAB_PREFIX):
+        return True, "on the lab network as {} - a host like any other".format(ip)
+    return False, (
+        "NOT on the lab network: this machine is {}, the nodes are on {}0/24.\n"
+        "  In a VM that means NAT or host-only, not bridged. Probes may still\n"
+        "  reach the nodes, but they arrive carrying the HOST's address, so what\n"
+        "  the nodes see is the host and not this machine - and the router part\n"
+        "  below will find nothing, since SSDP does not cross a NAT.\n"
+        "  Set the VM's adapter to BRIDGED and run it again.".format(ip, LAB_PREFIX))
+
+
 def report_targets(targets, ports, all_ports):
     sweep = list(range(1, 65536)) if all_ports else sorted(ports)
     results = {}
@@ -437,7 +463,11 @@ def main():
                      ", ".join(stray), LAB_PREFIX))
     ports = candidates()
     print("READ-ONLY: no firewall, router setting or node is changed.")
-    print("Running on {} - an ordinary machine on the office network.".format(my_ip() or "this host"))
+    here = my_ip()
+    bridged, how = network_mode(here)
+    print("Running on {}".format(how))
+    if not bridged:
+        print("  ** The reading below is not what a host on the lab network sees. **")
 
     lan = report_targets(targets, ports, args.all_ports) if targets else {}
     view = router_view()

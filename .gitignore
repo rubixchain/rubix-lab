@@ -58,3 +58,9 @@ venv/
 
 # exec-update settings describe one controller machine, not shared history.
 controller/exec-update/exec-update.env
+
+# A sudo password belongs outside this repo (port_necessity.py refuses a file
+# inside it). These patterns are the second guard, in case one lands here.
+.rubix-lab-sudo
+*sudo-pass*
+*.sudo

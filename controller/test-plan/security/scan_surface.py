@@ -152,17 +152,31 @@ def http(url, post=False):
         return None
 
 
-def speaks_postgres(port):
-    """Postgres answers an SSLRequest with a single 'S' or 'N'. No login, no
-    credentials, no query - it only identifies the protocol."""
+def tcp_identity(port):
+    """What a plain TCP port is, from one connection. Nothing is sent until the
+    port has had its chance to speak first: SSH announces itself unprompted
+    ("SSH-2.0-..."), Postgres stays silent and answers an SSLRequest with a
+    single 'S' or 'N'. No login, no credentials, no query - the protocol only.
+    Reading the greeting first is what keeps SSH's banner, whose first byte is
+    'S', from being read as Postgres' 'S'."""
     s = socket.socket()
     s.settimeout(3)
     try:
         s.connect((TARGET, port))
+        s.settimeout(1.5)
+        try:
+            hello = s.recv(64)
+        except socket.timeout:
+            hello = b""
+        if hello:
+            if hello.startswith(b"SSH-"):
+                return "ssh"
+            return ""          # it spoke first, so it is not Postgres
+        s.settimeout(3)
         s.sendall(b"\x00\x00\x00\x08\x04\xd2\x16\x2f")
-        return s.recv(1) in (b"S", b"N")
+        return "postgres" if s.recv(1) in (b"S", b"N") else ""
     except Exception:
-        return False
+        return ""
     finally:
         try:
             s.close()
@@ -185,8 +199,9 @@ def identify(port):
     if isinstance(ipfs, dict) and ipfs.get("ID"):
         out["answered"].append("ipfs-api")
         out["ipfs_id"] = str(ipfs["ID"])[:80]
-    if speaks_postgres(port):
-        out["answered"].append("postgres")
+    plain = tcp_identity(port)
+    if plain:
+        out["answered"].append(plain)
     return out
 
 
@@ -284,7 +299,8 @@ def pick_prober(machine, pool_machines):
 
 def describe(found):
     names = {"rubix-api": "Rubix API answers", "dids-without-auth": "lists DIDs with NO auth",
-             "ipfs-api": "IPFS API answers", "postgres": "speaks Postgres"}
+             "ipfs-api": "IPFS API answers", "postgres": "speaks Postgres",
+             "ssh": "SSH offers a login"}
     bits = [names.get(a, a) for a in found.get("answered", [])]
     if found.get("dids") is not None:
         bits = [b if "NO auth" not in b else "{} ({} DID(s))".format(b, found["dids"]) for b in bits]
