@@ -377,7 +377,7 @@ def dids_on(host):
 
 def pick_participants(nodes_by_machine, wanted):
     """The node under test plus three helpers, each on a DIFFERENT machine, so
-    every hop crosses the network. Returns (nut, payer, payee, quorum)."""
+    every hop crosses the network. Returns (under_test, sender, receiver, quorum)."""
     chosen = {}
     machines = sorted(nodes_by_machine)
     if wanted:
@@ -387,10 +387,10 @@ def pick_participants(nodes_by_machine, wanted):
         match = [n for n in nodes_by_machine[ip] if n["host"] == wanted]
         if not match:
             sys.exit("ERROR: {} is not a node of {}.".format(wanted, ip))
-        chosen["nut"] = match[0]
+        chosen["under_test"] = match[0]
         machines.remove(ip)
 
-    for name in ("nut", "payer", "payee", "quorum"):
+    for name in ("under_test", "sender", "receiver", "quorum"):
         if name in chosen:
             continue
         while machines:
@@ -418,16 +418,9 @@ def run_transfer(role, who, apply_changes):
     if not apply_changes:
         return "not run", "dry run - no transfer was made"
 
-    nut, payer, payee, quorum = who["nut"], who["payer"], who["payee"], who["quorum"]
-    if role == "sender":
-        sender, receiver, signer = nut, payee, quorum
-    elif role == "receiver":
-        sender, receiver, signer = payer, nut, quorum
-    else:
-        sender, receiver, signer = payer, payee, nut
-
+    sender, receiver, quorum = roles_for(role, who)
     s_did, r_did = who["dids"][sender["host"]], who["dids"][receiver["host"]]
-    q_did = who["dids"][signer["host"]]
+    q_did = who["dids"][quorum["host"]]
 
     status, message, result = rc.initiate_transaction(
         sender["host"], s_did, r_did, rbt=TRANSFER_RBT,
@@ -460,46 +453,48 @@ def run_transfer(role, who, apply_changes):
     return "not delivered", "accepted as {} but never credited".format(tx[:8] or "no id")
 
 
-def prepare(who, signer_role, apply_changes):
-    """Arm the quorum and point the participants at it, with the firewall OPEN.
-    Quorum setup lives in the node's memory and is done through its API, so it
-    must happen before the ports close - that is the lab's own plumbing, not
-    part of what is being measured."""
+def roles_for(role, who):
+    """Who sends, who receives and who signs this round. The node under test
+    takes the named role; the spare node that normally holds it stands aside."""
+    sender, receiver, quorum = who["sender"], who["receiver"], who["quorum"]
+    if role == "sender":
+        sender = who["under_test"]
+    elif role == "receiver":
+        receiver = who["under_test"]
+    else:
+        quorum = who["under_test"]
+    return sender, receiver, quorum
+
+
+def prepare(who, role, apply_changes):
+    """Arm the quorum and point the sender and receiver at it, with the firewall
+    OPEN. Quorum setup lives in the node's memory and is done through its API,
+    so it must happen before the ports close - that is the lab's own plumbing,
+    not part of what is being measured."""
     if not apply_changes:
         return True, "dry run"
-    nut, payer, payee, quorum = who["nut"], who["payer"], who["payee"], who["quorum"]
-    signer = nut if signer_role == "quorum" else quorum
-    q_did = who["dids"][signer["host"]]
-
-    if signer_role == "sender":
-        participants = [nut, payee]
-    elif signer_role == "receiver":
-        participants = [payer, nut]
-    else:
-        participants = [payer, payee]
-
-    # Whoever pays in this role must be able to afford it, or the transfer is
-    # refused for an empty wallet and the rung reads as a port problem when it
-    # is nothing of the kind. The payer is the node under test only when it is
-    # the sender; otherwise it is the payer node.
-    payer_node = nut if signer_role == "sender" else payer
-    p_did = who["dids"][payer_node["host"]]
+    sender, receiver, quorum = roles_for(role, who)
+    s_did = who["dids"][sender["host"]]
+    q_did = who["dids"][quorum["host"]]
 
     try:
-        for node, did, floor, what in ((signer, q_did, QUORUM_FLOOR, "quorum"),
-                                       (payer_node, p_did, TRANSFER_RBT + 1, "payer")):
+        # The sender must be able to afford it and the quorum to pledge it, or
+        # the transfer is refused for an empty wallet and the rung reads as a
+        # port problem when it is nothing of the kind.
+        for node, did, floor, what in ((quorum, q_did, QUORUM_FLOOR, "quorum"),
+                                       (sender, s_did, TRANSFER_RBT + 1, "sender")):
             held = db.wallet_totals(node["host"], did)
             free = held.get(db.FREE, (0.0, 0))[0]
             if free < floor:
                 rc.fund_did(node["host"], did, floor)
                 print("      topped the {} up to {} RBT from the faucet "
                       "(it held {})".format(what, floor, free))
-        for node in participants:
+        for node in (sender, receiver):
             rc.quorum_reset(node["host"], [q_did])
-        rc.quorum_setup(signer["host"], q_did)
+        rc.quorum_setup(quorum["host"], q_did)
     except Exception as exc:
         return False, str(exc)[:160]
-    return True, "quorum {} armed on {}".format(q_did[:12], signer["host"])
+    return True, "quorum {} armed on {}".format(q_did[:12], quorum["host"])
 
 
 # ---------------------------------------------------------------------------
@@ -579,35 +574,35 @@ def main():
 
     who = pick_participants(nodes_by_machine, args.node)
     who["dids"] = {}
-    for name in ("nut", "payer", "payee", "quorum"):
+    for name in ("under_test", "sender", "receiver", "quorum"):
         node = who[name]
         dids = dids_on(node["host"])
         who["dids"][node["host"]] = dids[0]
-        print("   {:<8} {:<22} slot {}  DID {}".format(
+        print("   {:<11} {:<22} slot {}  DID {}".format(
             name, node["host"], node["slot"], dids[0][:16]))
 
-    nut = who["nut"]
-    ports = ports_of(nut)
-    print("\n   the node under test is {} - its own ports:".format(nut["host"]))
+    under_test = who["under_test"]
+    ports = ports_of(under_test)
+    print("\n   the node under test is {} - its own ports:".format(under_test["host"]))
     for group in GROUPS:
         print("      {:<9} {}".format(group, ", ".join(str(x) for x in ports[group])))
 
     password = read_password(args.sudo_pass_file) if args.apply else ""
-    machine = Machine(nut["machine"], args.apply, password)
+    machine = Machine(under_test["machine"], args.apply, password)
     if args.apply:
         ok, why = machine.can_sudo()
         if not ok:
             sys.exit("ERROR: could not get root on {} - nothing was changed.\n"
-                     "       {}".format(nut["machine"], why))
+                     "       {}".format(under_test["machine"], why))
         print("   sudo works on {} - the password is held for this run only".format(
-            nut["machine"]))
-        run_lock.take("port_necessity.py", by="a terminal", node=nut["host"])
+            under_test["machine"]))
+        run_lock.take("port_necessity.py", by="a terminal", node=under_test["host"])
 
     controller = machine.controller_ip() if args.apply else "<the controller>"
-    container = machine.container_ip(nut["container"]) if args.apply else "<the DB container>"
+    container = machine.container_ip(under_test["container"]) if args.apply else "<the DB container>"
     print("\n   the controller reaches this machine as {}".format(controller))
     print("   its Postgres container {} is {}".format(
-        nut["container"], container or "not readable - the DB cannot be closed"))
+        under_test["container"], container or "not readable - the DB cannot be closed"))
 
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *a: (machine.restore(), sys.exit(130)))
@@ -654,10 +649,10 @@ def main():
         out = os.path.join(REPO, "reports", "json",
                            "port-necessity_{}.json".format(stamp))
         with open(out, "w", encoding="utf-8") as fh:
-            json.dump({"node": nut["host"], "machine": nut["machine"],
+            json.dump({"node": under_test["host"], "machine": under_test["machine"],
                        "controller": controller, "ports": ports,
                        "participants": dict((k, who[k]["host"])
-                                            for k in ("nut", "payer", "payee", "quorum")),
+                                            for k in ("under_test", "sender", "receiver", "quorum")),
                        "rows": rows, "tightest_that_worked": tightest},
                       fh, indent=2, sort_keys=True)
         print("\nReading written to {}".format(out))
