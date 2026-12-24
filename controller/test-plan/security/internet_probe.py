@@ -39,13 +39,22 @@ import argparse
 import json
 import socket
 import sys
+import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 INDEXES = (0, 100, 200, 300, 400, 500, 600, 700, 800)
 COMMON = (22, 80, 443, 3000, 5432, 8080)
 CONNECT_TIMEOUT = 2.0       # generous: an internet path is slower than a LAN
-WORKERS = 100
+
+# Deliberately gentle. This probe arrives at the office's own router, which
+# every other system in the building shares: a burst of connections can fill a
+# small router's NAT/conntrack table, and THAT - not anything the probe reads -
+# is the one way an outside probe could disturb the office network. A handful
+# of ports at four at a time is nothing; 65,535 at a hundred at a time is a
+# port scan, so --all-ports has to be asked for twice (see --sweep-anyway).
+WORKERS = 4
+PACE = 0.05                 # seconds between connection attempts
 
 KINDS = (("swarm", 4002), ("API", 20000), ("send", 21000),
          ("IPFS API", 5002), ("gateway", 8081), ("Postgres", 5433))
@@ -132,21 +141,45 @@ def main():
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("target", help="the office's public address (IP or hostname)")
     p.add_argument("--all-ports", action="store_true",
-                   help="sweep all 65,535 ports instead of the node's own (slow from outside)")
+                   help="sweep all 65,535 ports instead of the node's own. This is a "
+                        "port scan of a company address: it needs --sweep-anyway too, "
+                        "and the agreement of whoever runs the network.")
+    p.add_argument("--sweep-anyway", action="store_true",
+                   help="confirm --all-ports, having read why it is gated")
     p.add_argument("--timeout", type=float, default=CONNECT_TIMEOUT,
                    help="seconds to wait for each connection (default %(default)s)")
+    p.add_argument("--workers", type=int, default=WORKERS,
+                   help="connections in flight at once (default %(default)s, kept low "
+                        "so the office router's state table is never stressed)")
+    p.add_argument("--pace", type=float, default=PACE,
+                   help="seconds between connection attempts (default %(default)s)")
     p.add_argument("--out", default="", metavar="FILE", help="also write the reading as JSON")
     args = p.parse_args()
 
+    if args.all_ports and not args.sweep_anyway:
+        sys.exit(
+            "REFUSED: --all-ports opens 65,535 connections to a company address.\n"
+            "  Nothing it READS can corrupt anything - it makes one safe read per open\n"
+            "  port and never writes - but that many connections can fill a small\n"
+            "  router's NAT table, which would slow the whole office's internet, and it\n"
+            "  will look like a port scan to any monitoring the ISP or the office runs.\n"
+            "  The node ports alone (the default) answer the question. If you still want\n"
+            "  the sweep, agree it with whoever runs the network and add --sweep-anyway.")
+
     ports = candidates()
     sweep = list(range(1, 65536)) if args.all_ports else sorted(ports)
-    print("Probing {} on {} port(s). READ-ONLY - nothing is changed.".format(
-        args.target, len(sweep)))
+    workers = max(1, min(args.workers, len(sweep)))
+    print("Probing {} on {} port(s), {} at a time. READ-ONLY - nothing is changed.".format(
+        args.target, len(sweep), workers))
     print("Run this from OUTSIDE the office network, or every port will look open.\n")
 
-    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
-        found = sorted(x for x in ex.map(
-            lambda port: reachable(args.target, port, args.timeout), sweep) if x)
+    def gentle(port):
+        if args.pace > 0:
+            time.sleep(args.pace)
+        return reachable(args.target, port, args.timeout)
+
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        found = sorted(x for x in ex.map(gentle, sweep) if x)
 
     rows = []
     for port in found:

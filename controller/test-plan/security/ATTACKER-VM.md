@@ -10,15 +10,15 @@ and no node. Nothing is installed on the lab machines.
 
 ---
 
-## 1. One decision: where the VM runs
+## 1. Where it runs
 
-| Where | Bridged gives it | Use when |
-|---|---|---|
-| On a **lab machine** (.108, .144 …) | its own `192.168.1.x` | the usual choice - nothing of yours joins the office network |
-| On **your laptop** | its own `192.168.1.x`, but only while the laptop is on the office network | you want the attacker to be genuinely outside the fleet |
+On **any lab machine** (user, 2026-12-24) - .108, .144, whichever is free. The
+hypervisor runs on the lab machine; the testing is done only from inside the VM,
+never from the machine's own shell. Nothing of yours joins the office network,
+and the host machine lends the VM none of its standing: the VM has its own
+address, its own MAC and none of the host's keys.
 
-Either is a fair attacker. A VM on a lab machine keeps your laptop out of it
-entirely.
+Keeping it anonymous is section 3.
 
 ## 2. The one setting that matters: BRIDGED
 
@@ -43,7 +43,43 @@ node at all.
 `node_attacker.py` checks this itself and says which mode it is in before it
 reports anything.
 
-## 3. Inside the VM
+## 3. "From an outside anonymous IP" - what that can and cannot mean here
+
+**It cannot arrive carrying an outside address.** TCP needs a return path: a node
+replies to whatever source address it was given, via its own default gateway. Give
+it a foreign address and the reply goes nowhere, the handshake never completes,
+and every port reads closed - the probe would measure the missing route, not the
+node. Faking the source address does not get round this; it makes the same
+problem, and tests nothing.
+
+**It does not need to.** A Rubix node applies no source-address check of any
+kind today - there is no allowlist in the node, so it cannot tell a lab machine
+from a stranger. An unknown host on the network is therefore the same test as an
+outside one, and once Stage 2's rules exist (which permit the controller alone)
+this VM's address is dropped exactly as an internet source would be.
+
+**So make it an unknown host, and keep it unknown:**
+
+| | |
+|---|---|
+| Address | a static `192.168.1.200`-`.250`, outside the fleet's range - or DHCP. Either way **not in `hosts.txt`** |
+| MAC | let the hypervisor generate a fresh one (VirtualBox: the refresh button beside the MAC; it is not a known device then) |
+| Hostname | something neutral - not "rubix", not the lab's naming |
+| Keys | none. No SSH key, no `rubixpass`, no DID password beyond what the probe needs |
+| Fleet files | no `hosts.txt`, no repo checkout, one copied-in script and nothing else |
+
+**For traffic that genuinely arrives through the router**, the one realistic
+variant is to put the VM on a different segment - office guest Wi-Fi, or a
+separate VLAN if there is one - so the office router, not a switch, carries its
+traffic to the lab subnet. Guest networks are usually isolated, so a node
+answering from there is a finding in itself. Everything else about the run is
+unchanged.
+
+**And for the internet question**, nothing inside the building can answer it:
+read the router's forwarding table (section 7), and confirm with
+`internet_probe.py` from a laptop off the office network.
+
+## 4. Inside the VM
 
 Any Linux with `python3` (Ubuntu Server is plenty; a desktop is not needed).
 The scripts are single files and use only the standard library - no pip, no
@@ -57,7 +93,7 @@ Check the address first:
 If the address is `10.0.2.x` or `192.168.56.x`, the adapter is still NAT or
 host-only - go back to step 2.
 
-## 4. Get the script in, without giving the VM any standing
+## 5. Get the script in, without giving the VM any standing
 
 Copy it **in**, from the controller or over a shared folder. Do not add an SSH
 key to the VM and do not put it in `hosts.txt`: an attacker that the fleet
@@ -69,7 +105,7 @@ From the controller (replace the address with the VM's):
 
 Or copy the file in by hand - it is one file and needs nothing beside it.
 
-## 5. Run it
+## 6. Run it
 
     python3 ~/node_attacker.py --targets 192.168.1.108,192.168.1.110,192.168.1.105,192.168.1.101
 
@@ -83,7 +119,7 @@ the roles expose different things. Options:
 It refuses any target outside `192.168.1.0/24`. The office network carries other
 people's systems, and this kit probes the lab's own nodes only.
 
-## 6. Reading the result
+## 7. Reading the result
 
 **What this machine reaches** - every node port that answered, with one safe
 read each. A port listed as reachable that no peer needs is what Stage 2
@@ -105,7 +141,7 @@ table. The only certain confirmation is `internet_probe.py` from a laptop off th
 office network, and an outside scan of a company address should be agreed with
 whoever runs the network first.
 
-## 7. Afterwards
+## 8. Afterwards
 
 Delete the script from the VM, or keep the VM powered off between runs. It needs
 no cleanup on the lab machines, because nothing was put there.
