@@ -106,6 +106,8 @@ takes the fleet run lock like every other runner.
     python3 port_necessity.py --apply --profiles open,extras,db
     python3 port_necessity.py --apply --profiles all-shut      # one case, all closed
     python3 port_necessity.py --apply --profiles swarm-peers,all-shut
+    python3 port_necessity.py --apply --scale 20               # 20 machines at once
+    python3 port_necessity.py --apply --restart-first --roles receiver
 
 The reading goes to reports/json/port-necessity_<time>.json.
 """
@@ -120,7 +122,9 @@ import re
 import signal
 import subprocess
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEST_PLAN = os.path.abspath(os.path.join(HERE, ".."))
@@ -612,6 +616,167 @@ def settle_delivery(pending):
     return "not delivered", "accepted as {} but never credited".format(tx[:8])
 
 
+def pick_counterparties(nodes_by_machine, who, want):
+    """`want` nodes to transact with, one per machine, on machines that are NOT
+    the four participants'. Two reasons. Traffic from a node on the SAME machine
+    goes over loopback, which is always accepted, so it could never need a port.
+    And the four participants have been peered with this node for weeks: a fresh
+    machine may have no connection to it at all, so one has to be MADE while the
+    ports are shut - which is the whole question at scale."""
+    taken = set(who[k]["machine"] for k in
+                ("under_test", "sender", "receiver", "quorum"))
+    out = []
+    for machine in sorted(nodes_by_machine):
+        if machine in taken:
+            continue
+        for node in nodes_by_machine[machine]:
+            dids = dids_on(node["host"])
+            if dids:
+                out.append((node, dids[0]))
+                break                     # one per machine, so traffic spreads
+        if len(out) >= want:
+            break
+    return out
+
+
+def run_at_scale(role, who, others):
+    """The same operation, but one from every machine in `others` at the same
+    instant. Returns (verdict, detail). A quorum pledges at least the value of
+    every transfer it signs, so the signer is funded for all of them first."""
+    under_test = who["under_test"]
+    if role == "sender":
+        # One node paying many: its own API drives every call, so this says
+        # nothing about inbound ports that the single transfer did not.
+        pairs = [(under_test, who["dids"][under_test["host"]], node, did)
+                 for node, did in others]
+        quorum, q_did = who["quorum"], who["dids"][who["quorum"]["host"]]
+    elif role == "receiver":
+        pairs = [(node, did, under_test, who["dids"][under_test["host"]])
+                 for node, did in others]
+        quorum, q_did = who["quorum"], who["dids"][who["quorum"]["host"]]
+    else:
+        receiver = who["receiver"]
+        pairs = [(node, did, receiver, who["dids"][receiver["host"]])
+                 for node, did in others]
+        quorum, q_did = under_test, who["dids"][under_test["host"]]
+
+    results, lock = [], threading.Lock()
+    gate = threading.Barrier(len(pairs))
+
+    def one(pair):
+        s_node, s_did, r_node, r_did = pair
+        try:
+            gate.wait(timeout=120)
+        except threading.BrokenBarrierError:
+            pass
+        status, message, result = rc.initiate_transaction(
+            s_node["host"], s_did, r_did, rbt=TRANSFER_RBT,
+            memo="port-necessity {} at scale".format(role))
+        tx = ""
+        if status and isinstance(result, dict):
+            tx = str(result.get("transactionID") or result.get("TransactionID") or "")
+        with lock:
+            results.append({"from": s_node["host"], "to": r_node["host"],
+                            "accepted": bool(status), "tx": tx,
+                            "why": "" if status else str(message or "")[:120],
+                            "receiver_host": r_node["host"], "r_did": r_did})
+
+    with ThreadPoolExecutor(max_workers=len(pairs)) as pool:
+        list(pool.map(one, pairs))
+
+    accepted = [r for r in results if r["accepted"] and r["tx"]]
+    refused = [r for r in results if not r["accepted"]]
+    credited, unreadable = 0, 0
+    deadline = time.time() + 60 + 0.5 * len(accepted)
+    left = list(accepted)
+    while left and time.time() < deadline:
+        for r in list(left):
+            try:
+                if db.received(r["receiver_host"], [(r["tx"], r["r_did"])]):
+                    credited += 1
+                    left.remove(r)
+            except Exception:
+                unreadable += 1
+                left.remove(r)
+        if left:
+            time.sleep(3)
+
+    total = len(pairs)
+    detail = "{} of {} credited".format(credited, total)
+    if refused:
+        reasons = sorted(set(r["why"] for r in refused if r["why"]))
+        detail += "; {} refused: {}".format(len(refused), clip(reasons))
+    if unreadable:
+        detail += "; {} could not be read (its database is closed)".format(unreadable)
+    if credited == total:
+        return "works", detail
+    if credited:
+        return "partly", detail
+    if refused and all("timed out" in r["why"].lower() or "unreachable" in r["why"].lower()
+                       or "connection" in r["why"].lower() for r in refused):
+        return ("cannot be driven" if role == "sender" else "fails"), detail
+    return "fails", detail
+
+
+def clip(reasons, width=160):
+    text = " | ".join(reasons)
+    return text if len(text) <= width else text[:width].rsplit(" ", 1)[0] + "..."
+
+
+def read_pressure(machine):
+    """How close the machine is to its limits. A connection evicted from the
+    conntrack table is no longer ESTABLISHED, so the closed ports start to
+    matter - which is how high load could change the port requirement."""
+    if not machine.apply:
+        return {}
+    ok, out = machine.run(
+        "cat /proc/sys/net/netfilter/nf_conntrack_count "
+        "/proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null; "
+        "ss -tanH 2>/dev/null | wc -l")
+    if not ok:
+        return {}
+    numbers = [int(x) for x in out.split() if x.strip().isdigit()]
+    if len(numbers) < 3:
+        return {}
+    return {"conntrack": numbers[0], "conntrack_max": numbers[1],
+            "tcp_sockets": numbers[2]}
+
+
+def cold_start(machine, node, role, hard, who):
+    """Restart the node under test with this rung's ports ALREADY closed, so it
+    has to make its peer connections from nothing. Returns (ok, why).
+
+    A restart loses quorum setup, which lives in the node's memory and is armed
+    through its API - so when the rung has closed the API to everyone, a quorum
+    cannot be armed again and that role cannot be measured this way. Said
+    plainly rather than measured wrongly."""
+    ok, out = machine.run("sudo systemctl restart rubixgoplatform@{}"
+                          .format(node["slot"]), timeout=120, sudo=True)
+    if not ok:
+        return False, "the node could not be restarted: {}".format(out.strip()[:120])
+    # A normal start reaches "Server running" in about 15 seconds.
+    deadline = time.time() + 120
+    while time.time() < deadline:
+        time.sleep(5)
+        try:
+            if dids_on(node["host"]):
+                break
+        except Exception:
+            pass
+    if role == "quorum":
+        if "api" in hard:
+            return False, ("the node was restarted, which loses quorum setup, and "
+                           "this rung has closed its API to everyone - so it cannot "
+                           "be armed again. The quorum role cannot be measured with "
+                           "--restart-first past api-lan.")
+        try:
+            rc.quorum_setup(node["host"], who["dids"][node["host"]])
+        except Exception as exc:
+            return False, "could not arm the quorum again after the restart: {}".format(
+                str(exc)[:100])
+    return True, "restarted with the ports already closed"
+
+
 def recovered(host):
     """After a rung that closed the swarm port: is the node still reachable by
     peers? A node whose IPFS restarted keeps answering its API but loses its
@@ -647,35 +812,52 @@ def roles_for(role, who):
     return sender, receiver, quorum
 
 
-def prepare(who, role, apply_changes):
-    """Arm the quorum and point the sender and receiver at it, with the firewall
-    OPEN. Quorum setup lives in the node's memory and is done through its API,
-    so it must happen before the ports close - that is the lab's own plumbing,
-    not part of what is being measured."""
+def prepare(who, role, apply_changes, others=()):
+    """Arm the quorum and point every sender and receiver at it, with the
+    firewall OPEN. Quorum setup lives in the node's memory and is done through
+    its API, so it must happen before the ports close - that is the lab's own
+    plumbing, not part of what is being measured."""
     if not apply_changes:
         return True, "dry run"
     sender, receiver, quorum = roles_for(role, who)
-    s_did = who["dids"][sender["host"]]
     q_did = who["dids"][quorum["host"]]
 
+    # At scale the senders are the other machines, and the one quorum signing
+    # for all of them pledges at least the value of every transfer.
+    if others:
+        if role == "sender":
+            senders = [(sender, who["dids"][sender["host"]])]
+            receivers = [node for node, _ in others]
+        else:
+            senders = list(others)
+            receivers = [receiver]
+        floor = QUORUM_FLOOR + TRANSFER_RBT * len(others)
+    else:
+        senders = [(sender, who["dids"][sender["host"]])]
+        receivers = [receiver]
+        floor = QUORUM_FLOOR
+
     try:
-        # The sender must be able to afford it and the quorum to pledge it, or
-        # the transfer is refused for an empty wallet and the rung reads as a
-        # port problem when it is nothing of the kind.
-        for node, did, floor, what in ((quorum, q_did, QUORUM_FLOOR, "quorum"),
-                                       (sender, s_did, TRANSFER_RBT + 1, "sender")):
+        # Each sender must be able to afford it and the quorum to pledge for all
+        # of them, or a transfer is refused for an empty wallet and the rung
+        # reads as a port problem when it is nothing of the kind.
+        need = [(quorum, q_did, floor, "quorum")]
+        need += [(n, d, TRANSFER_RBT + 1, "sender {}".format(n["host"]))
+                 for n, d in senders]
+        for node, did, want, what in need:
             held = db.wallet_totals(node["host"], did)
             free = held.get(db.FREE, (0.0, 0))[0]
-            if free < floor:
-                rc.fund_did(node["host"], did, floor)
+            if free < want:
+                rc.fund_did(node["host"], did, want)
                 print("      topped the {} up to {} RBT from the faucet "
-                      "(it held {})".format(what, floor, free))
-        for node in (sender, receiver):
+                      "(it held {})".format(what, want, free))
+        for node in [n for n, _ in senders] + list(receivers):
             rc.quorum_reset(node["host"], [q_did])
         rc.quorum_setup(quorum["host"], q_did)
     except Exception as exc:
         return False, str(exc)[:160]
-    return True, "quorum {} armed on {}".format(q_did[:12], quorum["host"])
+    return True, "quorum {} armed on {}, {} sender(s)".format(
+        q_did[:12], quorum["host"], len(senders))
 
 
 # ---------------------------------------------------------------------------
@@ -720,6 +902,17 @@ def main():
     p.add_argument("--profiles", default="", metavar="NAME[,NAME...]",
                    help="only these rungs of the ladder, in this order")
     p.add_argument("--roles", default=",".join(ROLES), metavar="ROLE[,ROLE...]")
+    p.add_argument("--scale", type=int, default=1, metavar="N",
+                   help="transact with N machines at the same instant instead of "
+                        "one, each of them NOT one of the four participants - so "
+                        "connections that may never have existed have to be made "
+                        "while the ports are shut.")
+    p.add_argument("--restart-first", action="store_true",
+                   help="restart the node under test before each rung, with that "
+                        "rung's ports already closed, to measure what it needs to "
+                        "JOIN rather than to keep working. Its shutdown can kill "
+                        "the machine's other nodes' IPFS daemons "
+                        "(core/shutdown_manager.go), so use it deliberately.")
     p.add_argument("--sudo-pass-file", default="", metavar="PATH",
                    help="read the machines' sudo password from this file, which only "
                         "you may be able to read (chmod 600, kept outside the repo). "
@@ -793,6 +986,25 @@ def main():
     peers = sorted(set(who[k]["machine"] for k in ("sender", "receiver", "quorum")))
     print("   it transacts with {}".format(", ".join(peers)))
 
+    others = []
+    if args.scale > 1:
+        others = pick_counterparties(nodes_by_machine, who, args.scale)
+        if len(others) < 2:
+            sys.exit("ERROR: --scale {} needs machines other than the four "
+                     "participants' and only {} had a node with a DID."
+                     .format(args.scale, len(others)))
+        if len(others) < args.scale:
+            print("   NOTE: asked for {} machines at once, {} were available"
+                  .format(args.scale, len(others)))
+        print("\n   At scale: {} machine(s) transacting at the same instant, none of"
+              .format(len(others)))
+        print("   them one of the four above - so a connection to this node may never")
+        print("   have existed and has to be made while the ports are shut:")
+        print("      {}".format(", ".join(n["host"] for n, _ in others)))
+    if args.restart_first:
+        print("\n   --restart-first: the node is restarted with each rung's ports")
+        print("   already closed, so it must make its peer connections from nothing.")
+
     # The same in every rung, so they are shown once rather than eight times.
     print("\n   Counting rules, added in EVERY rung so the communication path can be")
     print("   read afterwards. They have no -j target, so they count the packets they")
@@ -807,7 +1019,7 @@ def main():
             name, what, hard, lan, peer_groups, expected = profile
             print("\n-- {} : {}".format(name, what))
             for role in roles:
-                ok, detail = prepare(who, role, args.apply)
+                ok, detail = prepare(who, role, args.apply, others)
                 if not ok:
                     rows.append({"profile": name, "role": role,
                                  "expected": expected.get(role, "?"),
@@ -824,9 +1036,25 @@ def main():
                                  "expected": expected.get(role, "?"),
                                  "verdict": "not run", "detail": "dry run"})
                     continue
-                verdict, why, pending = run_transfer(role, who, args.apply)
+                # A real cold start: the ports are already shut, so the node has
+                # to make its peer connections again from nothing.
+                if args.restart_first:
+                    cold, cold_why = cold_start(machine, under_test, role, hard, who)
+                    if not cold:
+                        open_up(machine)
+                        rows.append({"profile": name, "role": role,
+                                     "expected": expected.get(role, "?"),
+                                     "verdict": "not run", "detail": cold_why})
+                        print("   {:<9} NOT RUN - {}".format(role, cold_why))
+                        continue
+                if others:
+                    verdict, why = run_at_scale(role, who, others)
+                    pending = None
+                else:
+                    verdict, why, pending = run_transfer(role, who, args.apply)
                 # Read who reached this node WHILE the ports were still closed.
                 paths = read_paths(machine, ports, peers, controller)
+                pressure = read_pressure(machine)
                 open_up(machine)
                 if pending:
                     verdict, why = settle_delivery(pending)
@@ -835,12 +1063,22 @@ def main():
                              "expected": expected.get(role, "?"),
                              "verdict": verdict, "detail": why,
                              "sender": sender["host"], "receiver": receiver["host"],
-                             "quorum": quorum["host"], "path": paths})
+                             "quorum": quorum["host"], "path": paths,
+                             "pressure": pressure, "at_once": len(others) or 1})
                 mark = "" if verdict == expected.get(role) else "  <-- differs"
                 print("   {:<9} {:<17} {}{}".format(role, verdict, why, mark))
-                print("      {} sends -> {} receives, {} signs".format(
-                    sender["host"], receiver["host"], quorum["host"]))
+                if others:
+                    print("      {} machine(s) at once; {} signs".format(
+                        len(others), quorum["host"]))
+                else:
+                    print("      {} sends -> {} receives, {} signs".format(
+                        sender["host"], receiver["host"], quorum["host"]))
                 show_paths(paths, controller)
+                if pressure:
+                    print("      the machine held {} tracked connections of a "
+                          "{} limit, {} TCP sockets".format(
+                              pressure["conntrack"], pressure["conntrack_max"],
+                              pressure["tcp_sockets"]))
             # Closing the swarm port can make IPFS restart, and a node whose
             # IPFS restarted comes back with no p2p listener - deaf to every
             # peer, though its API still answers. Later rungs would then fail
