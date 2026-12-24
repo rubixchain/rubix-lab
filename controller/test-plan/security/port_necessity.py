@@ -48,15 +48,25 @@ machines (user, 2026-12-24). Two ways to give it, both of which need you to act:
     (no option)              it prompts, the password is never written anywhere
     --sudo-pass-file PATH    read it from a file only you can read
 
-The file is yours, not the lab's: keep it OUTSIDE this repo (~/.rubix-lab-sudo
-is a good place), owned by you and chmod 600. The script REFUSES a file that
-anyone else can read, never prints the password, never writes it to the report,
-and never passes it on a command line, where it would show in `ps` - it goes to
-the remote `sudo -S` on standard input. One prompt covers the whole run: sudo's
-own timestamp carries the rest of each machine's commands.
+The file is yours, not the lab's. Keep it on the CONTROLLER, outside this repo -
+~/.rubix-lab-sudo is a good place - owned by you and chmod 600. Create it
+without putting the password in your shell history:
 
-No agent may read that file or use the password for anything you have not asked
-for in that moment (see CLAUDE.md, "Rules that must not be broken").
+    umask 077 && cat > ~/.rubix-lab-sudo
+    <type the password, press Enter, then Ctrl-D>
+
+The script refuses a file that anyone else can read, one owned by another user,
+a symlink, or one inside this repo. It never prints the password, never writes
+it to the report, and never passes it on a command line where `ps` would show
+it - it goes to the remote `sudo -S` on standard input. There is no default path
+and no environment variable: nothing reads the file unless you name it.
+
+Why the controller and not a laptop: the agent working in this repo has no
+access to the controller at all - every command here is run by hand by the
+user - so a password kept there is out of its reach as a matter of fact, not of
+promise. No agent may read that file or use the password for anything the user
+has not asked for in that moment (see CLAUDE.md, "Rules that must not be
+broken").
 
 It moves real RBT (1 per transfer, from the faucet by the usual route), so it
 takes the fleet run lock like every other runner.
@@ -151,11 +161,17 @@ def read_password(path):
     path = os.path.expanduser(path)
     if not os.path.isfile(path):
         sys.exit("ERROR: no such file: {}".format(path))
-    mode = os.stat(path).st_mode
-    if mode & 0o077:
+    if os.path.islink(path):
+        sys.exit("ERROR: {} is a symlink. Point --sudo-pass-file at the real "
+                 "file, so its permissions are the ones being checked.".format(path))
+    info = os.stat(path)
+    if info.st_mode & 0o077:
         sys.exit("ERROR: {} can be read by others (mode {:o}). A sudo password "
                  "must not be.\n       Fix it with:  chmod 600 {}".format(
-                     path, mode & 0o777, path))
+                     path, info.st_mode & 0o777, path))
+    if hasattr(os, "getuid") and info.st_uid != os.getuid():
+        sys.exit("ERROR: {} belongs to another user (uid {}). Use your own file, "
+                 "not one someone else can rewrite.".format(path, info.st_uid))
     if os.path.abspath(path).startswith(REPO + os.sep):
         sys.exit("ERROR: {} is inside the lab repo. Keep the password outside it, "
                  "so it can never be committed - ~/.rubix-lab-sudo for example.".format(path))
@@ -210,8 +226,17 @@ class Machine(object):
         """Check the password opens root on this machine, before anything is
         changed - so a wrong password fails at the start, not half way through
         a profile with the firewall already altered."""
-        ok, out = self.run("iptables -S INPUT >/dev/null && echo yes", sudo=True)
-        return ok and "yes" in out, out.strip()
+        ok, out = self.run("sudo iptables -S INPUT >/dev/null && echo yes", sudo=True)
+        if ok and "yes" in out:
+            return True, "sudo works"
+        low = out.lower()
+        if "incorrect password" in low or "sorry, try again" in low or "try again" in low:
+            why = "the password was not accepted"
+        elif "not in the sudoers" in low or "not allowed" in low:
+            why = "this user may not run sudo on that machine"
+        else:
+            why = "sudo did not give root"
+        return False, "{}: {}".format(why, out.strip()[:200])
 
     def container_ip(self, container):
         """The Postgres container's own address. Docker publishes the node's DB
@@ -572,8 +597,8 @@ def main():
     if args.apply:
         ok, why = machine.can_sudo()
         if not ok:
-            sys.exit("ERROR: that password does not open root on {} - nothing was "
-                     "changed.\n       {}".format(nut["machine"], why[:200]))
+            sys.exit("ERROR: could not get root on {} - nothing was changed.\n"
+                     "       {}".format(nut["machine"], why))
         print("   sudo works on {} - the password is held for this run only".format(
             nut["machine"]))
         run_lock.take("port_necessity.py", by="a terminal", node=nut["host"])
