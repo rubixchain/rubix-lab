@@ -119,6 +119,7 @@ import getpass
 import json
 import os
 import re
+import shlex
 import signal
 import subprocess
 import sys
@@ -242,14 +243,22 @@ class Machine(object):
     def run(self, command, timeout=60, sudo=False):
         """One command on the machine. Returns (ok, output).
 
-        With sudo=True the command is prefixed by one `sudo -S -v`, which reads
-        the password from standard input - not from the command line, where it
-        would be visible in `ps` to every user on both machines. Everything
-        after it in the same chain runs within sudo's own timestamp, so the
-        password is sent once per call however many sudo commands follow."""
+        With sudo=True the whole command runs inside ONE `sudo -S sh -c`, which
+        reads the password from standard input - not from the command line,
+        where it would be visible in `ps` to every user on both machines.
+
+        One sudo, not one per command: relying on sudo's own timestamp to cover
+        the commands that follow is not dependable (a machine can be configured
+        not to cache it, and a session with no terminal keys the record
+        differently), and when it is not cached a bare sudo asks for a password
+        it has no terminal to read, which is how the path counters came back
+        unreadable on 2026-12-24. The command strings keep their own `sudo` for
+        printing, and it is stripped here because everything already runs as
+        root."""
         data = None
         if sudo:
-            command = "sudo -S -p '' -v && " + command
+            inner = command.replace("sudo ", "")
+            command = "sudo -S -p '' sh -c " + shlex.quote(inner)
             data = self._password + "\n"
         p = subprocess.run(["ssh"] + SSH_OPTS + ["{}@{}".format(SSH_USER, self.ip), command],
                            capture_output=True, text=True, timeout=timeout, input=data)
@@ -326,7 +335,7 @@ class Machine(object):
                 SSH_USER, self.ip, SNAPSHOT))
 
 
-def counting_rules(ports, peers, controller):
+def counting_rules(ports, watched):
     """Rules that COUNT and change nothing, so every rung can show the
     communication path: which participant knocked on which of this node's ports,
     and how much came back on connections the node itself opened.
@@ -337,7 +346,7 @@ def counting_rules(ports, peers, controller):
     RUBIXSEC decide what happens, exactly as they would without it."""
     lines = ["sudo iptables -N {s} 2>/dev/null || sudo iptables -F {s}".format(s=SEEN),
              "sudo iptables -A {c} -j {s}".format(c=CHAIN, s=SEEN)]
-    for ip in list(peers) + [controller]:
+    for ip in watched:
         lines.append("sudo iptables -A {} -s {}".format(SEEN, ip))
         # Replies on connections opened OUTWARD from this machine. With every
         # port shut this is the only way traffic can still arrive, so it is the
@@ -353,9 +362,9 @@ def counting_rules(ports, peers, controller):
     return lines
 
 
-def read_paths(machine, ports, peers, controller):
-    """Read the counters back: {"from <ip>": {"<group> <port>": packets, ...}}.
-    Says who reached this node on which port during the operation just run."""
+def read_paths(machine, watched, ports, controller):
+    """Read the counters back: {"<ip>": {"<group> <port>": packets, ...}}. Says
+    who reached this node on which port during the operation just run."""
     if not machine.apply:
         return {}
     ok, out = machine.run("sudo iptables -L {} -v -n -x".format(SEEN), sudo=True)
@@ -365,7 +374,7 @@ def read_paths(machine, ports, peers, controller):
     for group in GROUPS:
         for port in ports.get(group, ()):
             port_name[str(port)] = group
-    who = dict((ip, {}) for ip in list(peers) + [controller])
+    who = dict((ip, {}) for ip in watched)
     for line in out.splitlines():
         fields = line.split()
         if not fields or not fields[0].isdigit():
@@ -453,13 +462,14 @@ def rules_for(profile, ports, controller, container, peers=()):
     return lines
 
 
-def apply_profile(machine, profile, ports, controller, container, peers=()):
+def apply_profile(machine, profile, ports, controller, container, peers=(),
+                  watched=()):
     lines = rules_for(profile, ports, controller, container, peers)
     if not machine.apply:
         return lines
     # The counting chain goes on after the policy rules, then both counters are
     # zeroed, so what they read afterwards belongs to this operation alone.
-    lines = lines + counting_rules(ports, peers, controller) + [
+    lines = lines + counting_rules(ports, watched or peers) + [
         "sudo iptables -Z {}".format(CHAIN), "sudo iptables -Z {}".format(SEEN)]
     ok, out = machine.run(" && ".join(lines) + " && echo applied", timeout=120, sudo=True)
     if not ok or "applied" not in out:
@@ -686,7 +696,7 @@ def run_at_scale(role, who, others):
 
     accepted = [r for r in results if r["accepted"] and r["tx"]]
     refused = [r for r in results if not r["accepted"]]
-    credited, unreadable = 0, 0
+    credited, pending = 0, []
     deadline = time.time() + 60 + 0.5 * len(accepted)
     left = list(accepted)
     while left and time.time() < deadline:
@@ -696,25 +706,62 @@ def run_at_scale(role, who, others):
                     credited += 1
                     left.remove(r)
             except Exception:
-                unreadable += 1
+                # The profile closed this receiver's own database. Read once the
+                # ports reopen - never counted as a failure, which is what made
+                # all-shut's receiver row read "fails" on 2026-12-24 when the
+                # transfers had in fact been accepted and never checked.
+                pending.append((r["tx"], r["receiver_host"], r["r_did"]))
                 left.remove(r)
         if left:
             time.sleep(3)
+    pending += [(r["tx"], r["receiver_host"], r["r_did"]) for r in left]
 
     total = len(pairs)
     detail = "{} of {} credited".format(credited, total)
     if refused:
         reasons = sorted(set(r["why"] for r in refused if r["why"]))
         detail += "; {} refused: {}".format(len(refused), clip(reasons))
-    if unreadable:
-        detail += "; {} could not be read (its database is closed)".format(unreadable)
+    if pending:
+        detail += "; {} still to read".format(len(pending))
     if credited == total:
-        return "works", detail
+        return "works", detail, []
+    if refused and len(refused) == total and all(
+            "timed out" in r["why"].lower() or "unreachable" in r["why"].lower()
+            or "connection" in r["why"].lower() for r in refused):
+        return ("cannot be driven" if role == "sender" else "fails"), detail, []
     if credited:
+        return "partly", detail, pending
+    if pending:
+        return "not measured yet", detail, pending
+    return "fails", detail, []
+
+
+def settle_scale(verdict, detail, pending, total):
+    """Read the pending ones now the ports are open, and settle the verdict."""
+    credited = 0
+    deadline = time.time() + 60 + 0.5 * len(pending)
+    left = list(pending)
+    while left and time.time() < deadline:
+        for item in list(left):
+            tx, host, did = item
+            try:
+                if db.received(host, [(tx, did)]):
+                    credited += 1
+                    left.remove(item)
+            except Exception:
+                pass
+        if left:
+            time.sleep(3)
+    already = int(detail.split(" of ")[0]) if " of " in detail else 0
+    total_credited = already + credited
+    detail = "{} of {} credited ({} read once the ports reopened)".format(
+        total_credited, total, credited)
+    if left:
+        detail += "; {} never credited".format(len(left))
+    if total_credited == total:
+        return "works", detail
+    if total_credited:
         return "partly", detail
-    if refused and all("timed out" in r["why"].lower() or "unreachable" in r["why"].lower()
-                       or "connection" in r["why"].lower() for r in refused):
-        return ("cannot be driven" if role == "sender" else "fails"), detail
     return "fails", detail
 
 
@@ -1005,12 +1052,22 @@ def main():
         print("\n   --restart-first: the node is restarted with each rung's ports")
         print("   already closed, so it must make its peer connections from nothing.")
 
+    # Every address whose traffic to this node is counted: the participants, the
+    # machines transacting at scale, and the controller.
+    watched = sorted(set(peers) | set(n["host"].split(":")[0] for n, _ in others)
+                     | {controller})
+
     # The same in every rung, so they are shown once rather than eight times.
     print("\n   Counting rules, added in EVERY rung so the communication path can be")
     print("   read afterwards. They have no -j target, so they count the packets they")
-    print("   match and fall through - nothing about the rung changes:")
-    for line in counting_rules(ports, peers, controller):
-        print("      {}".format(line))
+    print("   match and fall through - nothing about the rung changes. {} address(es)"
+          .format(len(watched)))
+    if args.scale > 1:
+        print("      (one block each for {}, shown in full in a dry run)"
+              .format(", ".join(watched[:3]) + ", ..."))
+    else:
+        for line in counting_rules(ports, watched):
+            print("      {}".format(line))
 
     rows = []
     try:
@@ -1027,7 +1084,7 @@ def main():
                     print("   {:<9} NOT RUN - {}".format(role, detail))
                     continue
                 lines = apply_profile(machine, profile, ports, controller,
-                                      container, peers)
+                                      container, peers, watched)
                 if not args.apply:
                     if role == roles[0]:
                         for line in lines:
@@ -1048,16 +1105,18 @@ def main():
                         print("   {:<9} NOT RUN - {}".format(role, cold_why))
                         continue
                 if others:
-                    verdict, why = run_at_scale(role, who, others)
-                    pending = None
+                    verdict, why, waiting = run_at_scale(role, who, others)
                 else:
                     verdict, why, pending = run_transfer(role, who, args.apply)
+                    waiting = [pending] if pending else []
                 # Read who reached this node WHILE the ports were still closed.
-                paths = read_paths(machine, ports, peers, controller)
+                paths = read_paths(machine, watched, ports, controller)
                 pressure = read_pressure(machine)
                 open_up(machine)
-                if pending:
-                    verdict, why = settle_delivery(pending)
+                if waiting and others:
+                    verdict, why = settle_scale(verdict, why, waiting, len(others))
+                elif waiting:
+                    verdict, why = settle_delivery(waiting[0])
                 sender, receiver, quorum = roles_for(role, who)
                 rows.append({"profile": name, "role": role,
                              "expected": expected.get(role, "?"),

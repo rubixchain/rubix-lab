@@ -32,9 +32,24 @@ Node under test .108:20000; sender .110, receiver .111, quorum .112.
 | api-shut | cannot be driven | works | works |
 | swarm-shut | cannot be driven | **works** | **works** |
 
+**At scale, 2026-12-24** (`port-necessity_2026-12-24_15-54-01.json`), 18 machines
+transacting at the same instant, none of them one of the four participants:
+
+| Rung | sender | receiver | quorum |
+|---|---|---|---|
+| api-shut | cannot be driven | **18 of 18 credited** | **18 of 18 credited** |
+| all-shut | cannot be driven | not read (see below) | **18 of 18 credited** |
+
 **The answer so far: a node that is already running and peered needs NO inbound
 port at all** — not the API, not Postgres, not even the swarm port. Measured in
-all three roles, not inferred.
+all three roles, and at eighteen machines at once, not inferred. Load did not
+change it: the machine held ~3,500–4,000 tracked connections of a 262,144 limit,
+nowhere near the point where an evicted connection would start to matter.
+
+`all-shut` as receiver is **not yet known**. The 18 transfers were accepted, but
+that rung closes the node's own database, so whether it was credited could not
+be read at the time — and the first version of the script wrongly called that a
+failure. It now re-reads once the ports reopen.
 
 Why that is correct rather than a mistake:
 
