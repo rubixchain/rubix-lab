@@ -36,8 +36,7 @@ right.
 **Why it matters.** Every hypervisor defaults to NAT. Behind NAT the VM's probes
 still *reach* the nodes, but they arrive carrying the **host machine's** address,
 so the nodes never see the VM. Anything judged by source address - every rule
-`port_necessity.py` writes - then judges the host instead, and SSDP multicast
-does not cross a NAT, so the router query finds nothing. Host-only reaches no
+`port_necessity.py` writes - then judges the host instead. Host-only reaches no
 node at all.
 
 `node_attacker.py` checks this itself and says which mode it is in before it
@@ -68,16 +67,11 @@ this VM's address is dropped exactly as an internet source would be.
 | Keys | none. No SSH key, no `rubixpass`, no DID password beyond what the probe needs |
 | Fleet files | no `hosts.txt`, no repo checkout, one copied-in script and nothing else |
 
-**For traffic that genuinely arrives through the router**, the one realistic
-variant is to put the VM on a different segment - office guest Wi-Fi, or a
-separate VLAN if there is one - so the office router, not a switch, carries its
-traffic to the lab subnet. Guest networks are usually isolated, so a node
-answering from there is a finding in itself. Everything else about the run is
-unchanged.
-
-**And for the internet question**, nothing inside the building can answer it:
-read the router's forwarding table (section 7), and confirm with
-`internet_probe.py` from a laptop off the office network.
+**Everything stays inside the fleet.** Probing from another segment, from the
+office's public address, or from outside the building is deliberately not part
+of this kit: those put packets on systems that are not the lab's. If the
+VM-on-the-LAN reading leaves something open, the next step is VM to VM inside
+the lab, not a wider net.
 
 ## 4. Inside the VM
 
@@ -113,33 +107,29 @@ Those four are a pool machine, a second pool machine, the faucet and a fullnode:
 the roles expose different things. Options:
 
     --all-ports      sweep all 65,535 instead of the nodes' own (slower)
-    --router-only    skip the probing, just read the router's forwarding table
     --out FILE       write the reading as JSON
 
-It refuses any target outside `192.168.1.0/24`. The office network carries other
-people's systems, and this kit probes the lab's own nodes only.
+It refuses any target outside `192.168.1.0/24`, and there is no option to widen
+that. Nothing but the machines you name receives a packet: no other office
+system, no router, no public address, no multicast, no broadcast.
 
 ## 7. Reading the result
 
-**What this machine reaches** - every node port that answered, with one safe
-read each. A port listed as reachable that no peer needs is what Stage 2
-(`port_necessity.py`) then closes.
+**Every node port that answered**, with one safe read each - whether the Rubix
+API answers and lists DIDs with no authentication, whether the IPFS API answers,
+whether the port speaks Postgres. A port reachable from here that no peer needs
+is what Stage 2 (`port_necessity.py`) then closes, one group at a time, to find
+what a node truly requires.
 
-**What the router exposes** - the public address and the complete port-forwarding
-table, read from the office gateway itself. This is the part that answers "is any
-of this reachable from the internet", and it needs no outside machine. It only
-reads the table; it never adds a mapping. If the router has UPnP switched off it
-says so, which is good news in itself - IPFS asks the router for a mapping unless
-`Swarm.DisableNatPortMap` is set, so a UPnP-enabled router lets a node open a
-path to itself with nobody deciding to.
-
-**The public address, probed from inside** - off unless you pass `--probe-public`,
-and even then its only valid reading is loop-back detection. A machine inside the
-office cannot test internet exposure: the router either hairpins the probe, so
-everything looks open, or drops it, so nothing does. Believe the forwarding
-table. The only certain confirmation is `internet_probe.py` from a laptop off the
-office network, and an outside scan of a company address should be agreed with
-whoever runs the network first.
+**What it cannot tell you: whether a node is reachable from the internet.** That
+is out of scope for this kit by design - answering it would mean sending packets
+to the office router or its public address, and neither is a lab system. If the
+question ever needs answering, it is a conversation with whoever runs the office
+network (ask them for the port-forwarding table), not a test run from here. Note
+for that conversation: IPFS asks a router for a port mapping unless kubo's
+`Swarm.DisableNatPortMap` is set, and neither the lab's `setup.sh` nor Rubix sets
+it - so every node tries, and whether any succeeded is a question only the
+router's own table answers.
 
 ## 8. Afterwards
 
