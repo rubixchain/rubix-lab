@@ -453,11 +453,22 @@ def prepare(who, signer_role, apply_changes):
     else:
         participants = [payer, payee]
 
+    # Whoever pays in this role must be able to afford it, or the transfer is
+    # refused for an empty wallet and the rung reads as a port problem when it
+    # is nothing of the kind. The payer is the node under test only when it is
+    # the sender; otherwise it is the payer node.
+    payer_node = nut if signer_role == "sender" else payer
+    p_did = who["dids"][payer_node["host"]]
+
     try:
-        held = db.wallet_totals(signer["host"], q_did)
-        free = held.get(0, (0.0, 0))[0]
-        if free < QUORUM_FLOOR:
-            rc.fund_did(signer["host"], q_did, QUORUM_FLOOR)
+        for node, did, floor, what in ((signer, q_did, QUORUM_FLOOR, "quorum"),
+                                       (payer_node, p_did, TRANSFER_RBT + 1, "payer")):
+            held = db.wallet_totals(node["host"], did)
+            free = held.get(db.FREE, (0.0, 0))[0]
+            if free < floor:
+                rc.fund_did(node["host"], did, floor)
+                print("      topped the {} up to {} RBT from the faucet "
+                      "(it held {})".format(what, floor, free))
         for node in participants:
             rc.quorum_reset(node["host"], [q_did])
         rc.quorum_setup(signer["host"], q_did)
