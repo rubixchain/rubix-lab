@@ -19,14 +19,42 @@ The ladder, each profile tighter than the one before:
                 so the lab can still read what happened)
     api-lan     + the API closed to the network (the controller still allowed)
     api-shut    + the API closed to EVERYONE, the controller included
-    swarm-shut  + the swarm port closed - expected to break every role, which
-                is what proves the swarm port is the one a peer needs
+    swarm-only  + Postgres closed to everyone too - nothing open but the swarm
+                port, which is the smallest set that can still work
+    swarm-peers + the swarm port open ONLY to the machines this node transacts
+                with, and closed to every other address
+    all-shut    + that last exception removed: every port the node owns closed
+                to everyone. Expected to break every role, which is what proves
+                the swarm port is the one a peer needs
 
 What each profile is expected to do is written next to it below, and the report
-says where reality differed. "api-shut" is the interesting rung: if a receiver
-and a quorum still work with no inbound API at all, then the API is the lab's
-control plane and not a requirement of Rubix - which is the answer to "for a node
-to do operations at scale, how many ports are actually needed".
+says where reality differed. Three rungs carry the answer:
+
+  * api-shut    - if a receiver and a quorum still work with no inbound API at
+                  all, the API is the lab's control plane, not a requirement of
+                  Rubix.
+  * swarm-peers - the tightest set that should still work: ONE port, open to a
+                  known list of peers. That is the production lockdown.
+  * all-shut    - the control. swarm-peers and all-shut differ by exactly one
+                  ACCEPT rule, so if the first works and the second fails, the
+                  swarm port is proven to be the whole requirement.
+
+THE COMMUNICATION PATH. Every rung also records who actually reached the node
+during each operation, so "works" and "fails" come with the reason. A second
+chain, RUBIXSEC_SEEN, holds rules with no -j target: they count the packets they
+match and fall through, so they change nothing. Zeroed before each operation and
+read after, they say which participant knocked on which of this node's ports, and
+how much arrived on connections the NODE ITSELF opened outward (the
+ESTABLISHED,RELATED line). That last figure is the one that explains a node still
+transacting with every port shut: nothing can reach it, but it can still reach
+out, and the replies come back on a connection it opened. The reading is printed
+under each role and kept per row in the report as "path".
+
+Rungs that close the swarm port are followed by a recovery check: a node whose
+IPFS restarts comes back without its p2p listener and can no longer be reached
+by any peer (core/ipfs_recovery.go), which would make every later rung fail for
+a reason that has nothing to do with ports. If that happens the ladder stops and
+names the restart that fixes it.
 
 SAFETY. The firewall is only ever touched on the node under test's machine:
 
@@ -76,6 +104,8 @@ takes the fleet run lock like every other runner.
     python3 port_necessity.py --apply --sudo-pass-file ~/.rubix-lab-sudo
     python3 port_necessity.py --apply --node 192.168.1.108:20300
     python3 port_necessity.py --apply --profiles open,extras,db
+    python3 port_necessity.py --apply --profiles all-shut      # one case, all closed
+    python3 port_necessity.py --apply --profiles swarm-peers,all-shut
 
 The reading goes to reports/json/port-necessity_<time>.json.
 """
@@ -86,6 +116,7 @@ import datetime
 import getpass
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -102,11 +133,13 @@ import fleet as fleet_inventory          # noqa: E402
 import rubix_client as rc                # noqa: E402
 import db_client as db                   # noqa: E402
 import run_lock                          # noqa: E402
+import fleet_health                      # noqa: E402
 
 SSH_USER = "rubix"
 SSH_OPTS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
             "-o", "StrictHostKeyChecking=accept-new"]
 CHAIN = "RUBIXSEC"
+SEEN = "RUBIXSEC_SEEN"           # counts only, changes nothing - see counting_rules
 SNAPSHOT = "/tmp/rubixsec-iptables.save"
 TRANSFER_RBT = 1
 QUORUM_FLOOR = 5                 # RBT a quorum must hold before it signs for 1
@@ -117,26 +150,35 @@ SETTLE = 3                       # seconds to let a firewall change take effect
 # (core/config/config.go:141-152, constants/ipfs.go).
 GROUPS = ("swarm", "api", "send", "receive", "listener", "ipfs", "gateway", "db")
 
+EXTRAS = ("ipfs", "gateway", "send", "receive", "listener")
+
 # name, what it does, closed to everyone, closed to all but the controller,
-# and what each role is expected to do.
+# open only to the machines this node transacts with, and what each role is
+# expected to do. Each rung is strictly tighter than the one before it.
 PROFILES = [
     ("open", "nothing closed - the fleet as it runs today",
-     (), (),
+     (), (), (),
      {"sender": "works", "receiver": "works", "quorum": "works"}),
     ("extras", "IPFS API, gateway, send, receive and the listener closed to everyone",
-     ("ipfs", "gateway", "send", "receive", "listener"), (),
+     EXTRAS, (), (),
      {"sender": "works", "receiver": "works", "quorum": "works"}),
     ("db", "and Postgres closed to the network",
-     ("ipfs", "gateway", "send", "receive", "listener"), ("db",),
+     EXTRAS, ("db",), (),
      {"sender": "works", "receiver": "works", "quorum": "works"}),
     ("api-lan", "and the API closed to the network",
-     ("ipfs", "gateway", "send", "receive", "listener"), ("db", "api"),
+     EXTRAS, ("db", "api"), (),
      {"sender": "works", "receiver": "works", "quorum": "works"}),
     ("api-shut", "and the API closed to everyone, the controller included",
-     ("ipfs", "gateway", "send", "receive", "listener", "api"), ("db",),
+     EXTRAS + ("api",), ("db",), (),
      {"sender": "cannot be driven", "receiver": "works", "quorum": "works"}),
-    ("swarm-shut", "and the swarm port closed - nothing should work now",
-     ("ipfs", "gateway", "send", "receive", "listener", "api", "swarm"), ("db",),
+    ("swarm-only", "and Postgres closed to everyone - nothing open but the swarm port",
+     EXTRAS + ("api", "db"), (), (),
+     {"sender": "cannot be driven", "receiver": "works", "quorum": "works"}),
+    ("swarm-peers", "and the swarm port open only to the machines it transacts with",
+     GROUPS, (), ("swarm",),
+     {"sender": "cannot be driven", "receiver": "works", "quorum": "works"}),
+    ("all-shut", "every port the node owns closed to everyone - nothing should work now",
+     GROUPS, (), (),
      {"sender": "cannot be driven", "receiver": "fails", "quorum": "fails"}),
 ]
 
@@ -280,10 +322,90 @@ class Machine(object):
                 SSH_USER, self.ip, SNAPSHOT))
 
 
-def rules_for(profile, ports, controller, container):
+def counting_rules(ports, peers, controller):
+    """Rules that COUNT and change nothing, so every rung can show the
+    communication path: which participant knocked on which of this node's ports,
+    and how much came back on connections the node itself opened.
+
+    A rule with no -j target counts the packets it matches and falls through to
+    the next rule, and a chain that reaches its end returns to where it was
+    called from. So RUBIXSEC_SEEN is pure accounting: the policy rules in
+    RUBIXSEC decide what happens, exactly as they would without it."""
+    lines = ["sudo iptables -N {s} 2>/dev/null || sudo iptables -F {s}".format(s=SEEN),
+             "sudo iptables -A {c} -j {s}".format(c=CHAIN, s=SEEN)]
+    for ip in list(peers) + [controller]:
+        lines.append("sudo iptables -A {} -s {}".format(SEEN, ip))
+        # Replies on connections opened OUTWARD from this machine. With every
+        # port shut this is the only way traffic can still arrive, so it is the
+        # answer to "how are they still talking?". It cannot be narrowed to one
+        # node: the return traffic lands on an ephemeral port, so it counts the
+        # machine's nine nodes together.
+        lines.append("sudo iptables -A {} -s {} -m conntrack "
+                     "--ctstate ESTABLISHED,RELATED".format(SEEN, ip))
+        for group in GROUPS:
+            for port in ports.get(group, ()):
+                lines.append("sudo iptables -A {} -s {} -p tcp --dport {}"
+                             .format(SEEN, ip, port))
+    return lines
+
+
+def read_paths(machine, ports, peers, controller):
+    """Read the counters back: {"from <ip>": {"<group> <port>": packets, ...}}.
+    Says who reached this node on which port during the operation just run."""
+    if not machine.apply:
+        return {}
+    ok, out = machine.run("sudo iptables -L {} -v -n -x".format(SEEN), sudo=True)
+    if not ok:
+        return {"note": "the counters could not be read: {}".format(out.strip()[:120])}
+    port_name = {}
+    for group in GROUPS:
+        for port in ports.get(group, ()):
+            port_name[str(port)] = group
+    who = dict((ip, {}) for ip in list(peers) + [controller])
+    for line in out.splitlines():
+        fields = line.split()
+        if not fields or not fields[0].isdigit():
+            continue
+        pkts = int(fields[0])
+        source = next((f for f in fields if f in who), "")
+        if not source or not pkts:
+            continue
+        if "ESTABLISHED" in line:
+            who[source]["replies to connections opened outward"] = pkts
+        else:
+            match = re.search(r"dpt:(\d+)", line)
+            if match:
+                port = match.group(1)
+                who[source]["{} {}".format(port_name.get(port, "port"), port)] = pkts
+            else:
+                who[source]["everything it sent"] = pkts
+    return dict((ip, v) for ip, v in who.items() if v)
+
+
+def show_paths(paths, controller):
+    """One readable line per participant that reached this node."""
+    if not paths:
+        print("      nobody reached this node on any of its own ports")
+        return
+    for key in sorted(paths):
+        value = paths[key]
+        if not isinstance(value, dict):
+            print("      {}".format(value))
+            continue
+        # "everything it sent" is the total; the named ports are what it reached.
+        detail = ", ".join("{} ({} packets)".format(k, v)
+                           for k, v in sorted(value.items())
+                           if k != "everything it sent")
+        label = "the controller" if key == controller else key
+        print("      {} -> {}".format(label, detail or "{} packets, none of them to "
+                                      "a port of this node".format(
+                                          value.get("everything it sent", 0))))
+
+
+def rules_for(profile, ports, controller, container, peers=()):
     """The exact shell the machine will run for one profile. Returned as a list
     of lines so --apply can run it and a dry run can print it."""
-    _, _, hard, lan, _ = profile
+    _, _, hard, lan, peer_groups, _ = profile
     lines = ["sudo iptables -N {c} 2>/dev/null || sudo iptables -F {c}".format(c=CHAIN),
              "sudo iptables -C INPUT -j {c} 2>/dev/null || "
              "sudo iptables -I INPUT 1 -j {c}".format(c=CHAIN),
@@ -293,6 +415,14 @@ def rules_for(profile, ports, controller, container):
              "sudo iptables -A {} -m conntrack --ctstate ESTABLISHED,RELATED "
              "-j ACCEPT".format(CHAIN),
              "sudo iptables -A {} -p tcp --dport 22 -j ACCEPT".format(CHAIN)]
+
+    # A port open only to named peers: let those addresses in FIRST, then let
+    # the drops below close the same port to every other address.
+    for group in peer_groups:
+        for ip in peers:
+            for port in ports.get(group, ()):
+                lines.append("sudo iptables -A {} -s {} -p tcp --dport {} -j ACCEPT"
+                             .format(CHAIN, ip, port))
 
     # Drops that apply to EVERYONE go above the controller's exemption; drops
     # that spare the controller go below it. That ordering is the whole
@@ -319,10 +449,14 @@ def rules_for(profile, ports, controller, container):
     return lines
 
 
-def apply_profile(machine, profile, ports, controller, container):
-    lines = rules_for(profile, ports, controller, container)
+def apply_profile(machine, profile, ports, controller, container, peers=()):
+    lines = rules_for(profile, ports, controller, container, peers)
     if not machine.apply:
         return lines
+    # The counting chain goes on after the policy rules, then both counters are
+    # zeroed, so what they read afterwards belongs to this operation alone.
+    lines = lines + counting_rules(ports, peers, controller) + [
+        "sudo iptables -Z {}".format(CHAIN), "sudo iptables -Z {}".format(SEEN)]
     ok, out = machine.run(" && ".join(lines) + " && echo applied", timeout=120, sudo=True)
     if not ok or "applied" not in out:
         raise RuntimeError("could not apply profile {} on {}: {}".format(
@@ -413,10 +547,12 @@ def pick_participants(nodes_by_machine, wanted):
 
 def run_transfer(role, who, apply_changes):
     """Do the 1 RBT transfer for this role and say what happened. Returns
-    (verdict, detail). Verdicts: works / refused / cannot be driven /
-    not delivered / not run."""
+    (verdict, detail, pending). Verdicts: works / refused / cannot be driven /
+    not delivered / not run. `pending` is set when the transfer was accepted but
+    the receiver's database was itself closed by the profile, so whether it was
+    credited can only be read once the ports reopen - see settle_delivery."""
     if not apply_changes:
-        return "not run", "dry run - no transfer was made"
+        return "not run", "dry run - no transfer was made", None
 
     sender, receiver, quorum = roles_for(role, who)
     s_did, r_did = who["dids"][sender["host"]], who["dids"][receiver["host"]]
@@ -432,25 +568,70 @@ def run_transfer(role, who, apply_changes):
         if ("timed out" in low or "refused" in low or "unreachable" in low
                 or "no route" in low or "connection" in low or not text):
             return ("cannot be driven" if role == "sender" else "fails",
-                    "the API did not answer: {}".format(text or "no answer"))
-        return "refused", text
+                    "the API did not answer: {}".format(text or "no answer"), None)
+        return "refused", text, None
 
     tx = ""
     if isinstance(result, dict):
         tx = str(result.get("transactionID") or result.get("TransactionID") or "")
+    if not tx:
+        return "not delivered", "accepted, but the node returned no transaction id", None
 
     # Delivered means credited to the receiver's DID on its own node - a
     # transactions row is not enough (db_client.received).
     deadline = time.time() + 60 + 0.1 * TRANSFER_RBT
     while time.time() < deadline:
         try:
-            if tx and db.received(receiver["host"], [(tx, r_did)]):
-                return "works", "transaction {} credited".format(tx[:8])
-        except Exception as exc:
-            return "works", "accepted ({}), delivery not readable: {}".format(
-                tx[:8] or "no id", str(exc)[:80])
+            if db.received(receiver["host"], [(tx, r_did)]):
+                return "works", "transaction {} credited".format(tx[:8]), None
+        except Exception:
+            # The profile closed this node's own database, so the lab cannot
+            # read it right now. Judged after the ports reopen, never assumed.
+            return ("pending", "accepted as {} - its database is closed, so delivery "
+                    "is read once the ports reopen".format(tx[:8]),
+                    (tx, receiver["host"], r_did))
         time.sleep(3)
-    return "not delivered", "accepted as {} but never credited".format(tx[:8] or "no id")
+    return "not delivered", "accepted as {} but never credited".format(tx[:8]), None
+
+
+def settle_delivery(pending):
+    """Read whether a pending transfer was credited, now the ports are open."""
+    tx, host, did = pending
+    deadline = time.time() + 60
+    last = ""
+    while time.time() < deadline:
+        try:
+            if db.received(host, [(tx, did)]):
+                return "works", "transaction {} credited (read once the ports reopened)".format(tx[:8])
+        except Exception as exc:
+            last = str(exc)[:80]
+        time.sleep(3)
+    if last:
+        return "not readable", "accepted as {} but its database still could not be " \
+                               "read: {}".format(tx[:8], last)
+    return "not delivered", "accepted as {} but never credited".format(tx[:8])
+
+
+def recovered(host):
+    """After a rung that closed the swarm port: is the node still reachable by
+    peers? A node whose IPFS restarted keeps answering its API but loses its
+    p2p listener and can no longer be reached at all (core/ipfs_recovery.go),
+    which would make every later rung fail for the wrong reason."""
+    try:
+        deaf, _ = fleet_health.deaf_nodes([host])
+    except Exception as exc:
+        print("   could not check whether {} can still be reached: {}".format(
+            host, str(exc)[:80]))
+        return True              # no evidence is not evidence of deafness
+    if host in deaf:
+        ip = host.split(":")[0]
+        print("   !! {} IS NOW DEAF - {}".format(host, deaf[host]))
+        print("      Its IPFS restarted while the swarm port was closed. Fix it with:")
+        print("      bash ~/Desktop/rubix/rubix-lab/controller/restart-nodes.sh "
+              "--host {} --force".format(ip))
+        return False
+    print("   {} still holds its p2p listener - peers can reach it again".format(host))
+    return True
 
 
 def roles_for(role, who):
@@ -607,11 +788,23 @@ def main():
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *a: (machine.restore(), sys.exit(130)))
 
+    # The machines this node transacts with, for the rung that opens its swarm
+    # port to them and to nobody else.
+    peers = sorted(set(who[k]["machine"] for k in ("sender", "receiver", "quorum")))
+    print("   it transacts with {}".format(", ".join(peers)))
+
+    # The same in every rung, so they are shown once rather than eight times.
+    print("\n   Counting rules, added in EVERY rung so the communication path can be")
+    print("   read afterwards. They have no -j target, so they count the packets they")
+    print("   match and fall through - nothing about the rung changes:")
+    for line in counting_rules(ports, peers, controller):
+        print("      {}".format(line))
+
     rows = []
     try:
         machine.snapshot()
         for profile in profiles:
-            name, what, hard, lan, expected = profile
+            name, what, hard, lan, peer_groups, expected = profile
             print("\n-- {} : {}".format(name, what))
             for role in roles:
                 ok, detail = prepare(who, role, args.apply)
@@ -621,7 +814,8 @@ def main():
                                  "verdict": "not run", "detail": detail})
                     print("   {:<9} NOT RUN - {}".format(role, detail))
                     continue
-                lines = apply_profile(machine, profile, ports, controller, container)
+                lines = apply_profile(machine, profile, ports, controller,
+                                      container, peers)
                 if not args.apply:
                     if role == roles[0]:
                         for line in lines:
@@ -630,13 +824,31 @@ def main():
                                  "expected": expected.get(role, "?"),
                                  "verdict": "not run", "detail": "dry run"})
                     continue
-                verdict, why = run_transfer(role, who, args.apply)
+                verdict, why, pending = run_transfer(role, who, args.apply)
+                # Read who reached this node WHILE the ports were still closed.
+                paths = read_paths(machine, ports, peers, controller)
+                open_up(machine)
+                if pending:
+                    verdict, why = settle_delivery(pending)
+                sender, receiver, quorum = roles_for(role, who)
                 rows.append({"profile": name, "role": role,
                              "expected": expected.get(role, "?"),
-                             "verdict": verdict, "detail": why})
+                             "verdict": verdict, "detail": why,
+                             "sender": sender["host"], "receiver": receiver["host"],
+                             "quorum": quorum["host"], "path": paths})
                 mark = "" if verdict == expected.get(role) else "  <-- differs"
                 print("   {:<9} {:<17} {}{}".format(role, verdict, why, mark))
-                open_up(machine)
+                print("      {} sends -> {} receives, {} signs".format(
+                    sender["host"], receiver["host"], quorum["host"]))
+                show_paths(paths, controller)
+            # Closing the swarm port can make IPFS restart, and a node whose
+            # IPFS restarted comes back with no p2p listener - deaf to every
+            # peer, though its API still answers. Later rungs would then fail
+            # for a reason that has nothing to do with ports.
+            if args.apply and "swarm" in hard and not recovered(under_test["host"]):
+                print("   STOPPING the ladder: the rungs after this one could not be "
+                      "trusted.")
+                break
     finally:
         machine.restore()
         if args.apply:
