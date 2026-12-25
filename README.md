@@ -27,6 +27,8 @@ controller/              run FROM the controller
   install-console.sh     put the node console on the machines (no sudo)
   setup-ssh.sh           one-time passwordless SSH to every machine
   restart-nodes.sh       restart nodes fleet-wide (parallel)
+  shutdown-fleet.py      stop every node, then power the machines off (never the controller;
+                         --apply to do it, asks for the sudo password)
   faucet-setup.py        mint the two faucet DIDs' tokens, wire the faucet quorum
   wipe-node-db.sh        destructive DB + DID reset (parallel)
   exec-update/           build a branch and deploy it to every node
