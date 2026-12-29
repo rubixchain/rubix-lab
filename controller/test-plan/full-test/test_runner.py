@@ -1525,9 +1525,12 @@ def build_parser():
                    help="CHAIN-01: hops in the chain, each a new quorum (default 200)")
     p.add_argument("--scale", type=float, default=1.0,
                    help="multiplier for the asset cases' volume (default 1.0)")
-    p.add_argument("--fleet-total", type=float, default=400000.0,
+    p.add_argument("--fleet-total", type=float, default=0.0,
                    help="AUDIT: RBT the faucet minted, which the whole fleet must always "
-                        "hold (default 400000 - 200,000 each for the faucet DID and quorum)")
+                        "hold. Default 0 = read it from the mint ledger "
+                        "(full-test/faucet_supply.py): 200,000 each for the faucet DID "
+                        "and quorum at the rebuild, plus every top-up minted since, so "
+                        "the audit follows the supply. Give a number to override it.")
     p.add_argument("--version-label", default="",
                    help="manual fleet build label. Only used without --collect-versions.")
     p.add_argument("--collect-versions", action="store_true",

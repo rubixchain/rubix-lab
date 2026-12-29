@@ -40,7 +40,24 @@ from concurrent.futures import ThreadPoolExecutor
 
 import db_client as db
 
-MINTED = 400000.0
+def _minted():
+    """Every RBT ever minted on this fleet. 200,000 each for the faucet DID and
+    its quorum at the 2026-10 rebuild, plus any top-up since - from 2026-12-29 a
+    faucet that runs dry mints more inside its own allowlist range
+    (faucet_supply.py), so this total must follow the supply rather than stay a
+    fixed number, or every audit after a top-up would report the new RBT as
+    unexplained."""
+    try:
+        import faucet_supply
+        total = faucet_supply.minted_total()
+        if total:
+            return float(total)
+    except Exception:
+        pass
+    return 400000.0
+
+
+MINTED = _minted()
 HELD = (db.FREE, db.LOCKED, db.COMMITTED, db.PLEDGED, db.QUORUM_PLEDGED, db.BURNT_FOR_FT)
 
 

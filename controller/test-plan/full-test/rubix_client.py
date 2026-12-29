@@ -876,6 +876,12 @@ FAUCET_BEFORE_CHUNK = None
 # restart of the faucet quorum's node; the runner reports them.
 FAUCET_REARMS = []
 
+# Each time a draw found the faucet or its quorum below its floor and minted
+# more into its own allowlist range (faucet_supply.ensure). Reported with the
+# run, so a report always says what the supply did as well as what the tests
+# did - minting changes the fleet's total RBT and the audits read it.
+FAUCET_MINTS = []
+
 # Seconds a draw waits for a faucet node that does not answer or has lost its
 # quorum setup - its node restarting (systemd brings it back in ~15s).
 FAUCET_WAIT = 180
@@ -1031,6 +1037,20 @@ def fund_did(host, did, amount, port=DEFAULT_PORT, timeout=None):
             return False, note
         if did in (FAUCET_DID, FAUCET_QUORUM_DID):
             return False, "refusing to fund the faucet or its quorum from the faucet"
+        # No test may fail for want of RBT (user, 2026-12-29). If the faucet or
+        # its quorum is below its floor, each mints more inside its OWN
+        # allowlist range first - the one place in the lab that mints, and only
+        # for those two DIDs. Imported here, not at the top: faucet_supply
+        # imports this module. A failure to mint is reported and the draw goes
+        # on; if the faucet really is dry the transfer below says so plainly.
+        try:
+            import faucet_supply
+            for topped in faucet_supply.ensure(n, say=lambda s: print("   " + s),
+                                               for_what="a draw of {} RBT".format(n)):
+                FAUCET_MINTS.append(topped)
+        except Exception as exc:
+            print("   WARNING: the faucet supply check did not run: {}"
+                  .format(str(exc)[:160]))
         sent = 0
         while sent < n:
             if FAUCET_BEFORE_CHUNK:

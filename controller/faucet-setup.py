@@ -16,6 +16,15 @@ while nothing has been paid out - and the faucet cannot pay out until step 3.
 So once the faucet node has a quorum registered, minting is over: a re-run
 skips it and only repeats steps 2-3. Re-run it after either faucet node
 restarts, because quorum setup lives in the node's memory.
+
+TOPPING UP LATER is a different job and belongs to
+test-plan/full-test/faucet_supply.py, which every runner calls when a faucet
+DID falls below its floor. It cannot be done here: "what each DID holds" points
+back inside numbers already minted as soon as anything has been paid out, and
+the mint is then refused as a duplicate genesis. faucet_supply reads the
+highest token number each DID has ever minted from the node's own tokenchain
+and continues past it, and records every top-up so the audits' fleet total
+follows the supply.
 """
 
 import argparse

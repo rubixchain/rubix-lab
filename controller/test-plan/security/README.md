@@ -8,6 +8,7 @@ fleet: no office system, router or public address receives a packet.
 | `scan_surface.py` | What a node EXPOSES, probed from another lab machine | No |
 | `node_attacker.py` | The same, from an untrusted host (a VM) that the fleet does not know | No |
 | `port_necessity.py` | What a node NEEDS: closes ports, runs real transfers | Yes — firewall, put back |
+| `load_ops.py` | `port_necessity.py --load`: continuous and bulk part-token load | No (imported) |
 
 ## What has been measured
 
@@ -87,6 +88,107 @@ node's outbound connections use kernel-shared ephemeral ports, so no rule can
 single out this node's connections from the other eight nodes' on the same
 machine. The only ways to cut one node's connections are to restart it, or to
 delete its flows from conntrack by owning PID.
+
+## Under load — built 2026-12-29, not yet run
+
+Everything above moved **1 RBT: one whole token**, once, or once from each of
+eighteen machines at the same instant. That is enough to say what a connected
+node needs when little is happening. It cannot show a port that only matters
+under load, and two things in load can make one compulsory:
+
+1. **A connection evicted from the conntrack table is no longer ESTABLISHED**,
+   so the drop rules begin to bite. The runs so far sat at 3,500–4,000 of a
+   262,144 limit — nowhere near it. Only sustained traffic gets there.
+2. **A part token drags in nodes that were never peers.** The quorum fetches
+   the parent's whole-token genesis and chain from whoever holds it. If such a
+   node dials IN, swarm 4002 is needed inbound — and a single whole-token
+   transfer never asks anyone for a parent.
+
+`--load` therefore runs each rung and role as a **window** instead of a
+transfer:
+
+* **continuous** — every machine in `--scale` pays 0.1 RBT to (or through) the
+  node under test, one transfer after another, for `--window` seconds. Duration
+  and connection churn.
+* **bulk** — one transfer carrying `--bulk-tokens` part tokens. The default is
+  1,000 tokens of 0.1 = **100 RBT in a single transaction**, which is the shape
+  asked for: a small amount made of a great many tokens.
+
+The parcel is a wallet holding nothing but 0.1 tokens, so one payment of 100
+RBT takes a thousand of them with no splitting at all
+(`core/parts/denom.go`, `GetSplitAndNonsplitTokenDenom`). Building the first
+one costs hundreds of small payments; after that it is handed on in a single
+transfer and the holder is a shaped wallet in its own right. Name it with
+`--parts-bank` on later runs and the shaping is skipped.
+
+Two traps that shape the design, both in product code:
+
+* **A wallet holding exactly what it pays cannot pay it.** `core/parts/parts.go`
+  sums token values as float64 and compares `totalBalance < transferAmount`
+  without rounding to 3dp, so 1,000 × 0.1 reads as 99.9999999999986 and 100 RBT
+  is refused (R-05). Every parcel carries spare tokens.
+* **One whole token in the payer's wallet silently shrinks the transfer.**
+  Selection takes the largest denomination first
+  (`core/wallet/token_lock.go:411-560`), so a 1 RBT faucet top-up would turn a
+  thousand-token transfer into a hundred-token one. The parcel's payer is
+  cleared of whole tokens before every window, with the ports still open.
+
+### What it records, and what it does not
+
+Nothing is judged. The run reports, per rung and role: how many transfers were
+attempted, accepted and **credited** (a `transaction_units` row on the
+receiver's own node, never just a `transactions` row); how many were refused and
+**what Rubix said**; how many **never reached Rubix at all** — the only kind of
+refusal a closed port can produce; when the first refusal came, after how many
+seconds and how many transfers; the peak conntrack count and Rubix's peak RSS on
+the machines under load; any kernel kill during the window; and who arrived on
+which of the node's ports.
+
+Refusals that are already known Rubix issues are named as such and counted
+separately — the `token_denom` deadlock on concurrent fractional pledges (R-01),
+the ex-quorum unpledged refusal (R-08), the float-summed balance (R-05), a lost
+quorum setup (R-15), epoch intolerance (R-20), chain disagreement (R-04/R-07).
+They are not port findings and the report does not let them read as any.
+
+A quorum's memory grows with the **square** of the tokens in one transfer (R-03:
+500 RBT +2.2 GB, 1,000 +8.8 GB, then the kernel killed it), and a 1,000-token
+parcel is exactly that shape. So Rubix's RSS is sampled every 5 s and
+`journalctl -k` is read after each window: a node killed for memory must never
+be recorded as a node that needed a port.
+
+### Running it
+
+```
+python3 port_necessity.py --apply --load --scale 20 \
+        --profiles api-shut,swarm-only,swarm-peers,all-shut \
+        --roles receiver,quorum --sudo-pass-file ~/.rubix-lab-sudo
+```
+
+Eight windows of seven minutes ≈ an hour of load. The whole ladder in all three
+roles is 24 windows, and the sender role cannot be driven past `api-shut`
+anyway — the four rungs above are the ones where the answer can still change.
+The script prints the projected minutes and the faucet draw before it starts and
+stops on `--max-rbt`.
+
+Longer windows, more machines and larger parcels are the next step once this
+reading is in: `--window`, `--scale`, `--bulk-tokens`.
+
+### It cannot run out of tokens
+
+A window draws thousands of RBT, and the quorum holds a pledge for every
+transfer it signs until the receiver spends onward — so the faucet pair drains.
+From 2026-12-29 nothing here fails for that:
+
+* a short **test DID** is funded from the faucet by transfer, as always;
+* a short **faucet DID or faucet quorum** mints more inside its own allowlist
+  range, automatically, from `rc.fund_did`
+  (`full-test/faucet_supply.py` — run `--check` to see where both stand);
+* a payer short of **part tokens** makes them: whole RBT from the faucet, then
+  0.4 payments that split it into 0.1 tokens, rather than skipping the window's
+  bulk transfer.
+
+Nothing else in the lab mints, and every top-up is recorded so the audits'
+fleet total follows the supply.
 
 ## The ladder
 

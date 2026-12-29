@@ -109,6 +109,26 @@ takes the fleet run lock like every other runner.
     python3 port_necessity.py --apply --scale 20               # 20 machines at once
     python3 port_necessity.py --apply --restart-first --roles receiver
 
+UNDER LOAD (--load). A single 1 RBT transfer of one whole token cannot show a
+port that only matters at scale. Two things in real load can:
+
+  * a connection evicted from the conntrack table is no longer ESTABLISHED, so
+    the drop rules begin to bite. Only sustained traffic gets there.
+  * a part token drags in nodes that were never peers - the quorum fetches the
+    parent's whole-token genesis and chain from whoever holds it - and if such
+    a node dials IN, the swarm port is needed inbound.
+
+So --load runs each rung and role as a WINDOW: every machine paying a small
+part transfer over and over for --window seconds, plus one bulk transfer
+carrying --bulk-tokens part tokens (1,000 tokens of 0.1 = 100 RBT, in a single
+transaction). Nothing is judged - every refusal is recorded with Rubix's own
+words and classified, so a core bug or a token problem is never counted as a
+port problem. See load_ops.py.
+
+    python3 port_necessity.py --apply --load --scale 20 \
+            --profiles api-shut,swarm-only,swarm-peers,all-shut \
+            --roles receiver,quorum --sudo-pass-file ~/.rubix-lab-sudo
+
 The reading goes to reports/json/port-necessity_<time>.json.
 """
 
@@ -139,6 +159,7 @@ import rubix_client as rc                # noqa: E402
 import db_client as db                   # noqa: E402
 import run_lock                          # noqa: E402
 import fleet_health                      # noqa: E402
+import load_ops                          # noqa: E402
 
 SSH_USER = "rubix"
 SSH_OPTS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
@@ -859,11 +880,40 @@ def roles_for(role, who):
     return sender, receiver, quorum
 
 
-def prepare(who, role, apply_changes, others=()):
+def arm_quorum(who, nodes, floor):
+    """Point `nodes` at the spare quorum and arm it, with the firewall open.
+
+    The parcel is built and moved before the ladder starts, so there is no
+    unit quorum yet - and a payment with no quorum on the payer's node is
+    refused "failed to get quorum DID", which would look like a shaping
+    failure. Quorum setup lives in the node's memory (core/quorum_initiator.go
+    `c.qc`), so this is arming, not configuration."""
+    quorum = who["quorum"]
+    q_did = who["dids"][quorum["host"]]
+    held = db.wallet_totals(quorum["host"], q_did).get(db.FREE, (0.0, 0))[0]
+    if held < floor:
+        rc.fund_did(quorum["host"], q_did, int(floor - held) + 2)
+        print("      topped the quorum up to {} RBT from the faucet (it held {})"
+              .format(floor, held))
+    for node, _did in nodes:
+        if node["host"] != quorum["host"]:
+            rc.quorum_reset(node["host"], [q_did])
+    rc.quorum_setup(quorum["host"], q_did)
+    return q_did
+
+
+def prepare(who, role, apply_changes, others=(), sender_floor=None,
+            quorum_floor=None, also_point=()):
     """Arm the quorum and point every sender and receiver at it, with the
     firewall OPEN. Quorum setup lives in the node's memory and is done through
     its API, so it must happen before the ports close - that is the lab's own
-    plumbing, not part of what is being measured."""
+    plumbing, not part of what is being measured.
+
+    `sender_floor` and `quorum_floor` override what each must hold. A load
+    window spends far more than one transfer: every payer makes hundreds of
+    them, and the signer pledges at least the value of each and holds the
+    pledge until the receiver spends onward (core/callback.go:14-19), so the
+    whole window's value has to be in the signer's wallet before it starts."""
     if not apply_changes:
         return True, "dry run"
     sender, receiver, quorum = roles_for(role, who)
@@ -883,13 +933,16 @@ def prepare(who, role, apply_changes, others=()):
         senders = [(sender, who["dids"][sender["host"]])]
         receivers = [receiver]
         floor = QUORUM_FLOOR
+    if quorum_floor:
+        floor = max(floor, quorum_floor)
+    each = sender_floor if sender_floor else TRANSFER_RBT + 1
 
     try:
         # Each sender must be able to afford it and the quorum to pledge for all
         # of them, or a transfer is refused for an empty wallet and the rung
         # reads as a port problem when it is nothing of the kind.
         need = [(quorum, q_did, floor, "quorum")]
-        need += [(n, d, TRANSFER_RBT + 1, "sender {}".format(n["host"]))
+        need += [(n, d, each, "sender {}".format(n["host"]))
                  for n, d in senders]
         for node, did, want, what in need:
             held = db.wallet_totals(node["host"], did)
@@ -898,7 +951,10 @@ def prepare(who, role, apply_changes, others=()):
                 rc.fund_did(node["host"], did, want)
                 print("      topped the {} up to {} RBT from the faucet "
                       "(it held {})".format(what, want, free))
-        for node in [n for n, _ in senders] + list(receivers):
+        # also_point: nodes that pay or receive outside the role's own pair -
+        # the parcel's holder, and the node under test when it holds it. A node
+        # whose quorum list still names an older signer would be refused.
+        for node in [n for n, _ in senders] + list(receivers) + list(also_point):
             rc.quorum_reset(node["host"], [q_did])
         rc.quorum_setup(quorum["host"], q_did)
     except Exception as exc:
@@ -910,6 +966,87 @@ def prepare(who, role, apply_changes, others=()):
 # ---------------------------------------------------------------------------
 # Report
 # ---------------------------------------------------------------------------
+
+def summarise_load(rows):
+    """Under load the run records what happened; it does not rule on it.
+
+    So this is a table of facts: how much got through, what Rubix said when it
+    did not, whether the lab ever reached the node at all, how hard the machine
+    was pushed, and who arrived on which port. Which ports are compulsory is
+    read off these rows, by a person."""
+    print()
+    print("=" * 78)
+    print("What happened under load, rung by rung")
+    print("=" * 78)
+    print("   {:<12} {:<9} {:>11} {:>8} {:>7} {:>9} {}".format(
+        "PROFILE", "ROLE", "CREDITED", "REFUSED", "UNREACH", "RSS MB", "BULK"))
+    for row in rows:
+        record = row.get("load")
+        if not record:
+            print("   {:<12} {:<9} {}".format(row["profile"], row["role"],
+                                               row["verdict"]))
+            continue
+        cont = record["continuous"]
+        bulk = record.get("bulk") or {}
+        rss = max([v["rss_peak_mb"] for v in
+                   (row.get("pressure") or {}).get("by_node", {}).values()] or [0])
+        # The tight rungs close the receiver's own database, so most of a
+        # window's deliveries can only be read once the ports reopen. Counting
+        # only what was readable at the time is how the 2026-12-24 run called
+        # eighteen credited transfers a failure.
+        later = record.get("delivery_after_reopen") or {}
+        credited = cont["credited"] + later.get("credited", 0)
+        if not bulk.get("tokens_wanted"):
+            bulk_text = "-"
+        elif bulk.get("skipped"):
+            bulk_text = "not sent"
+        elif bulk.get("accepted"):
+            bulk_text = "{} tokens in {}s, {}".format(
+                bulk["tokens_wanted"], bulk.get("secs"),
+                "credited" if bulk.get("credited") == "yes" else str(bulk.get("credited")))
+        else:
+            bulk_text = "refused"
+        print("   {:<12} {:<9} {:>11} {:>8} {:>7} {:>9} {}".format(
+            row["profile"], row["role"],
+            "{}/{}".format(credited, cont["attempted"]),
+            cont["refused"], cont["never_reached_rubix"], rss or "-", bulk_text))
+
+    print()
+    print("   CREDITED counts what reached the receiver's DID on its own node, read")
+    print("   after the ports reopened where the rung had closed the database itself.")
+    print("   UNREACH counts the refusals where the lab never got an answer from the")
+    print("   node at all - the only kind a closed port can produce. Everything else")
+    print("   came back from Rubix, which means Rubix was reached.")
+    known = {}
+    for row in rows:
+        for group in ((row.get("load") or {}).get("continuous", {}).get("reasons") or []):
+            if group["known_issue"]:
+                known[group["known_issue"]] = known.get(group["known_issue"], 0) + group["count"]
+    if known:
+        print()
+        print("   Refusals that are known Rubix issues, not port findings:")
+        for name, count in sorted(known.items(), key=lambda kv: -kv[1]):
+            print("      x{} {}".format(count, name))
+    reached = {}
+    for row in rows:
+        for who_ip, detail in (row.get("path") or {}).items():
+            if not isinstance(detail, dict):
+                continue
+            for port_name, packets in detail.items():
+                if port_name.startswith("replies") or port_name.startswith("everything"):
+                    continue
+                reached.setdefault(port_name, set()).add(row["profile"])
+    print()
+    if reached:
+        print("   Ports of the node that anything arrived ON, inbound, during the run:")
+        for port_name in sorted(reached):
+            print("      {} - in rung(s): {}".format(
+                port_name, ", ".join(sorted(reached[port_name]))))
+    else:
+        print("   Nothing arrived on any port of the node itself in any rung: every")
+        print("   packet came back on a connection the node had opened outward.")
+    return {}
+
 
 def summarise(rows):
     print()
@@ -954,6 +1091,32 @@ def main():
                         "one, each of them NOT one of the four participants - so "
                         "connections that may never have existed have to be made "
                         "while the ports are shut.")
+    p.add_argument("--load", action="store_true",
+                   help="run each rung as a WINDOW of continuous transfers from "
+                        "every machine at once, plus one bulk transfer carrying "
+                        "--bulk-tokens part tokens, instead of a single 1 RBT "
+                        "transfer. This is what finds a port that only matters "
+                        "under load: a connection evicted from conntrack is no "
+                        "longer ESTABLISHED, and a part token makes the quorum "
+                        "fetch the parent's genesis from nodes that were never "
+                        "peers.")
+    p.add_argument("--window", type=int, default=420, metavar="SECONDS",
+                   help="how long each rung and role is kept under load "
+                        "(default 420 - eight windows is about an hour)")
+    p.add_argument("--gap", type=float, default=3.0, metavar="SECONDS",
+                   help="seconds each machine waits between its continuous "
+                        "transfers (default 3)")
+    p.add_argument("--bulk-tokens", type=int, default=1000, metavar="N",
+                   help="part tokens in the one bulk transfer per window "
+                        "(default 1000 = 100 RBT at 0.1 a token). 0 to skip it.")
+    p.add_argument("--parts-bank", default="", metavar="IP:PORT",
+                   help="a node whose first DID already holds the part tokens "
+                        "the parcel is built from. Without it one is looked for "
+                        "among the participants and, failing that, shaped - "
+                        "which costs hundreds of small transfers, once.")
+    p.add_argument("--max-rbt", type=float, default=20000, metavar="RBT",
+                   help="refuse to start if the run would draw more than this "
+                        "from the faucet (default 20000)")
     p.add_argument("--restart-first", action="store_true",
                    help="restart the node under test before each rung, with that "
                         "rung's ports already closed, to measure what it needs to "
@@ -975,6 +1138,39 @@ def main():
             sys.exit("ERROR: unknown profile(s): {}. Known: {}".format(
                 ", ".join(sorted(unknown)), ", ".join(p[0] for p in PROFILES)))
     roles = [r.strip() for r in args.roles.split(",") if r.strip()]
+
+    # Load needs machines to put the load on. One machine transacting is not
+    # load, so --load without --scale picks ten.
+    if args.load and args.scale < 2:
+        args.scale = 10
+
+    # What the run will draw from the faucet, before it starts. Every RBT a
+    # test DID holds comes from the faucet DID by transfer, and a quorum holds
+    # each pledge until the receiver spends onward - so the window's whole
+    # value has to be funded, window after window.
+    draw = 0.0
+    if args.load:
+        per_machine = max(1, int(args.window / max(args.gap, 0.5)))
+        continuous = per_machine * args.scale * load_ops.PART_RBT
+        bulk = load_ops.parcel_amount(args.bulk_tokens)
+        windows = len(profiles) * len(roles)
+        draw = (continuous + bulk) * windows + bulk * 2
+        print("   a window is about {} transfers of {} RBT from each of {} machines"
+              .format(per_machine, load_ops.PART_RBT, args.scale))
+        print("   {} window(s) of {}s: about {:.0f} minutes of load, and up to about "
+              "{:.0f} RBT drawn from the faucet".format(
+                  windows, args.window, windows * args.window / 60.0, draw))
+        if windows > 10:
+            print("   NOTE: that is {} rung(s) x {} role(s). Only the tight rungs can "
+                  "change the".format(len(profiles), len(roles)))
+            print("         answer, and the sender role cannot be driven past api-shut: "
+                  "for about")
+            print("         an hour, use --profiles api-shut,swarm-only,swarm-peers,"
+                  "all-shut --roles receiver,quorum")
+        if draw > args.max_rbt:
+            sys.exit("ERROR: that would draw about {:.0f} RBT, over the --max-rbt "
+                     "limit of {:.0f}.\n       Shorten --window, widen --gap, lower "
+                     "--scale, or raise --max-rbt.".format(draw, args.max_rbt))
 
     hosts = fleet_inventory.load_hosts(args.hosts)
     layout = fleet_inventory.load_layout()
@@ -1052,6 +1248,76 @@ def main():
         print("\n   --restart-first: the node is restarted with each rung's ports")
         print("   already closed, so it must make its peer connections from nothing.")
 
+    # The bulk parcel: a wallet of nothing but 0.1 tokens, so ONE transfer of
+    # 100 RBT carries a thousand of them. Built with the ports open, before the
+    # ladder, and moved to the rung's payer between rungs - set-up, never part
+    # of what a rung measures.
+    parcel = None
+    if args.load and args.bulk_tokens and args.apply:
+        # The bank must hold more than it hands over, and the holder more than
+        # it sends: a wallet holding exactly what it pays cannot pay it
+        # (R-05, parts.go sums the values as float64). So two margins.
+        need = args.bulk_tokens + 2 * load_ops.PARCEL_SPARE
+        print("\n   The bulk parcel: {} part tokens of {} = {} RBT in one transfer."
+              .format(args.bulk_tokens, load_ops.GRAIN,
+                      load_ops.parcel_amount(args.bulk_tokens)))
+        candidates = [(who[k], who["dids"][who[k]["host"]])
+                      for k in ("sender", "receiver", "under_test")]
+        if args.parts_bank:
+            named = next((n for ns in nodes_by_machine.values() for n in ns
+                          if n["host"] == args.parts_bank), None)
+            if not named:
+                sys.exit("ERROR: --parts-bank {} is not a node in the layout."
+                         .format(args.parts_bank))
+            named_dids = dids_on(named["host"])
+            if not named_dids:
+                sys.exit("ERROR: --parts-bank {} has no DID.".format(args.parts_bank))
+            candidates.insert(0, (named, named_dids[0]))
+
+        # Nothing has a quorum yet - the ladder arms one per rung - so arm the
+        # spare quorum for the shaping and the hand-over, and point every
+        # wallet that will pay at it.
+        try:
+            arm_quorum(who, candidates, QUORUM_FLOOR + need * load_ops.GRAIN * 2)
+        except Exception as exc:
+            sys.exit("ERROR: could not arm a quorum for the parcel work: {}"
+                     .format(str(exc)[:200]))
+
+        bank, bank_did, held, note = load_ops.find_parts_bank(candidates, need)
+        print("      {}".format(note))
+        if not bank:
+            bank, bank_did = candidates[0]
+            sink = who["receiver"] if bank["host"] != who["receiver"]["host"] \
+                else who["sender"]
+            ok, note = load_ops.shape_parts_bank(
+                bank, bank_did, sink, who["dids"][sink["host"]], need,
+                who["dids"][who["quorum"]["host"]], say=print)
+            print("      {}".format(note))
+            if not ok:
+                print("      NOTE: the parcel could not be built, so the windows will "
+                      "run with their continuous load only.")
+                bank = None
+        if bank:
+            # The holder is the spare sender, which is a participant - so on the
+            # rung that opens the swarm port to the machines this node transacts
+            # with, the parcel comes from an address that rung allows.
+            holder, holder_did = who["sender"], who["dids"][who["sender"]["host"]]
+            if holder["host"] == bank["host"]:
+                holder_did = bank_did
+            parcel = {"tokens": args.bulk_tokens, "holder": holder,
+                      "did": holder_did, "bank": bank, "bank_did": bank_did}
+            okp, note, _tx = load_ops.place_parcel(
+                bank, bank_did, holder, holder_did,
+                args.bulk_tokens + load_ops.PARCEL_SPARE,
+                who["dids"][who["quorum"]["host"]])
+            print("      {}".format(note))
+            if not okp:
+                print("      NOTE: the windows will run with their continuous load only.")
+                parcel = None
+            else:
+                print("      the parts bank is {} (DID {}); the parcel is held by {}"
+                      .format(bank["host"], bank_did[:16], holder["host"]))
+
     # Every address whose traffic to this node is counted: the participants, the
     # machines transacting at scale, and the controller.
     watched = sorted(set(peers) | set(n["host"].split(":")[0] for n, _ in others)
@@ -1076,13 +1342,42 @@ def main():
             name, what, hard, lan, peer_groups, expected = profile
             print("\n-- {} : {}".format(name, what))
             for role in roles:
-                ok, detail = prepare(who, role, args.apply, others)
+                sender_floor = quorum_floor = None
+                if args.load:
+                    # Each payer makes hundreds of transfers in a window, and
+                    # the signer pledges for every one of them.
+                    per_machine = max(1, int(args.window / max(args.gap, 0.5)))
+                    sender_floor = round(per_machine * load_ops.PART_RBT * 1.5 + 5, 3)
+                    quorum_floor = round(
+                        per_machine * args.scale * load_ops.PART_RBT
+                        + load_ops.parcel_amount(args.bulk_tokens) + 50, 3)
+                also_point = []
+                if args.load and parcel:
+                    also_point = [parcel["holder"], under_test]
+                ok, detail = prepare(who, role, args.apply, others,
+                                     sender_floor, quorum_floor, also_point)
                 if not ok:
                     rows.append({"profile": name, "role": role,
                                  "expected": expected.get(role, "?"),
                                  "verdict": "not run", "detail": detail})
                     print("   {:<9} NOT RUN - {}".format(role, detail))
                     continue
+                # The parcel goes to this rung's payer with the ports still
+                # open, and any whole token the funding above left in that
+                # wallet is moved off - selection would spend it first and the
+                # "thousand token" transfer would quietly carry a hundred.
+                parcel_note, use_parcel = "", None
+                if args.load and parcel:
+                    # As sender the node under test pays the window's continuous
+                    # load out of the same wallet the parcel sits in.
+                    spare_for_load = per_machine if role == "sender" else 0
+                    okp, parcel_note = load_ops.ensure_parcel(
+                        role, who, parcel, spare_for_load)
+                    print("      parcel: {}".format(parcel_note))
+                    use_parcel = parcel if okp else None
+                    if not okp:
+                        print("      the bulk transfer is skipped this window - the "
+                              "continuous load still runs")
                 lines = apply_profile(machine, profile, ports, controller,
                                       container, peers, watched)
                 if not args.apply:
@@ -1104,16 +1399,44 @@ def main():
                                      "verdict": "not run", "detail": cold_why})
                         print("   {:<9} NOT RUN - {}".format(role, cold_why))
                         continue
-                if others:
+                record, began = None, time.time()
+                if args.load:
+                    # Watch the machines while the window runs: conntrack,
+                    # because an evicted connection is the one way a closed
+                    # port starts to matter, and Rubix's own memory, because a
+                    # quorum signing for a thousand tokens can be killed for it
+                    # (R-03) - which must never be read as a port finding.
+                    _s, _r, _q = roles_for(role, who)
+                    watch = [(machine, under_test["slot"], under_test["host"])]
+                    if _q["machine"] != under_test["machine"]:
+                        watch.append((Machine(_q["machine"], args.apply, password),
+                                      _q["slot"], _q["host"]))
+                    sampler = load_ops.Sampler(watch)
+                    sampler.start()
+                    try:
+                        record, waiting = load_ops.run_under_load(
+                            role, who, others, use_parcel, args.window, args.gap,
+                            roles_for, say=print)
+                    finally:
+                        pressure = sampler.stop()
+                    verdict, why = "observed", "; ".join(
+                        load_ops.window_lines(record)[:2])
+                elif others:
                     verdict, why, waiting = run_at_scale(role, who, others)
+                    pressure = read_pressure(machine)
                 else:
                     verdict, why, pending = run_transfer(role, who, args.apply)
                     waiting = [pending] if pending else []
+                    pressure = read_pressure(machine)
                 # Read who reached this node WHILE the ports were still closed.
                 paths = read_paths(machine, watched, ports, controller)
-                pressure = read_pressure(machine)
+                kills = load_ops.oom_since(machine, began) if args.load else []
                 open_up(machine)
-                if waiting and others:
+                if args.load:
+                    settled = load_ops.settle_pending(waiting)
+                    record["delivery_after_reopen"] = settled
+                    record["oom_kills"] = kills
+                elif waiting and others:
                     verdict, why = settle_scale(verdict, why, waiting, len(others))
                 elif waiting:
                     verdict, why = settle_delivery(waiting[0])
@@ -1123,9 +1446,22 @@ def main():
                              "verdict": verdict, "detail": why,
                              "sender": sender["host"], "receiver": receiver["host"],
                              "quorum": quorum["host"], "path": paths,
-                             "pressure": pressure, "at_once": len(others) or 1})
-                mark = "" if verdict == expected.get(role) else "  <-- differs"
-                print("   {:<9} {:<17} {}{}".format(role, verdict, why, mark))
+                             "pressure": pressure, "at_once": len(others) or 1,
+                             "parcel": parcel_note, "load": record})
+                mark = "" if (args.load or verdict == expected.get(role)) else \
+                    "  <-- differs"
+                print("   {:<9} {:<17} {}{}".format(
+                    role, verdict, "" if args.load else why, mark))
+                if args.load:
+                    for line in load_ops.window_lines(record):
+                        print("      {}".format(line))
+                    if record["delivery_after_reopen"]["read_after_reopen"]:
+                        got = record["delivery_after_reopen"]
+                        print("      {} transfer(s) could only be read once the ports "
+                              "reopened: {} credited".format(
+                                  got["read_after_reopen"], got["credited"]))
+                    for line in kills:
+                        print("      KERNEL KILL during this window: {}".format(line))
                 if others:
                     print("      {} machine(s) at once; {} signs".format(
                         len(others), quorum["host"]))
@@ -1133,11 +1469,19 @@ def main():
                     print("      {} sends -> {} receives, {} signs".format(
                         sender["host"], receiver["host"], quorum["host"]))
                 show_paths(paths, controller)
-                if pressure:
+                if pressure and not args.load:
                     print("      the machine held {} tracked connections of a "
                           "{} limit, {} TCP sockets".format(
                               pressure["conntrack"], pressure["conntrack_max"],
                               pressure["tcp_sockets"]))
+                elif pressure:
+                    for label, got in sorted(pressure.get("by_node", {}).items()):
+                        print("      {}: Rubix peaked at {} MB, {} tracked connections "
+                              "of a {} limit, {} TCP sockets{}".format(
+                                  label, got["rss_peak_mb"], got["conntrack_peak"],
+                                  got["conntrack_max"], got["tcp_peak"],
+                                  " - RUBIX WAS REPLACED mid-window (restart or kill)"
+                                  if got["rubix_replaced"] else ""))
             # Closing the swarm port can make IPFS restart, and a node whose
             # IPFS restarted comes back with no p2p listener - deaf to every
             # peer, though its API still answers. Later rungs would then fail
@@ -1151,7 +1495,12 @@ def main():
         if args.apply:
             run_lock.release()
 
-    tightest = summarise(rows) if args.apply else {}
+    if not args.apply:
+        tightest = {}
+    elif args.load:
+        tightest = summarise_load(rows)
+    else:
+        tightest = summarise(rows)
 
     if args.apply:
         stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
@@ -1162,6 +1511,13 @@ def main():
                        "controller": controller, "ports": ports,
                        "participants": dict((k, who[k]["host"])
                                             for k in ("under_test", "sender", "receiver", "quorum")),
+                       "load": ({"window_s": args.window, "gap_s": args.gap,
+                                 "machines_at_once": len(others),
+                                 "bulk_tokens": args.bulk_tokens,
+                                 "part_rbt": load_ops.PART_RBT,
+                                 "parts_bank": (parcel or {}).get("bank", {}).get("host", ""),
+                                 "faucet_draw_projected": round(draw)}
+                                if args.load else None),
                        "rows": rows, "tightest_that_worked": tightest},
                       fh, indent=2, sort_keys=True)
         print("\nReading written to {}".format(out))

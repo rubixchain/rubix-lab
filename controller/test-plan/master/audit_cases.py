@@ -152,7 +152,13 @@ def _audit(ctx, label):
         orphans += [(host, t) for (t,) in orphan_rows]
 
     held = round(sum(totals.values()), 3)
-    expected = float(getattr(ctx.args, "fleet_total", 0) or FLEET_TOTAL_DEFAULT)
+    # Read the minted total again rather than trusting the value this module
+    # was imported with: from 2026-12-29 a faucet that runs dry mints more
+    # inside its own allowlist range (full-test/faucet_supply.py), so a top-up
+    # during the run raises the fleet's total and AUDIT-END must account for
+    # the new RBT instead of reporting it as unexplained.
+    expected = float(getattr(ctx.args, "fleet_total", 0) or rbt_ledger._minted()
+                     or FLEET_TOTAL_DEFAULT)
     reading = {"label": label, "held": held, "expected": expected, "dids": dids_read,
                "nodes": len(members),
                "totals": dict((NAME[s], round(v, 3)) for s, v in totals.items()),

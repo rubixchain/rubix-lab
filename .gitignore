@@ -34,6 +34,11 @@ controller/test-plan/full-test/lab-limits.json
 controller/test-plan/full-test/token-quarantine.jsonl
 # Who holds the fleet right now (full-test/run_lock.py) - one run at a time.
 controller/test-plan/full-test/fleet-run.lock
+# Every top-up the faucet pair minted, and the highest token number each has
+# used (full-test/faucet_supply.py). The audits read their fleet total from it,
+# so it belongs to this fleet and not to the history.
+controller/test-plan/full-test/faucet-mint-ledger.json
+controller/test-plan/full-test/faucet-mint-ledger.json.tmp
 
 # The web UI's own history (controller/ui), and its demo's fake fleet, runs and
 # reports. The real runs' event streams go to /reports/events/, ignored below.
