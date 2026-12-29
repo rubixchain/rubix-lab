@@ -1,10 +1,35 @@
 Rubix Lab — quick reference: commands only, in order
 =====================================================
-The rebuild, top to bottom. Details/troubleshooting: SETUP-RUNBOOK.md
+Sections A-K are the REBUILD, top to bottom - it wipes every node's database
+and mints new faucet DIDs. To just switch the lab back on, use the block
+directly below and nothing else. Details/troubleshooting: SETUP-RUNBOOK.md
 (the phase letters match). Everything runs on the CONTROLLER unless it says
 "on the machine". Every machine keeps the lab in ~/Desktop/rubix/rubix-lab
 (nodes in ~/Desktop/rubix/rubix-lab/nodes/node<slot>); the controller's product
 checkout is ~/Desktop/rubix/rubixgoplatform.
+
+STARTING THE FLEET FROM COLD (installed already, just powered off)
+   Full detail: SETUP-RUNBOOK "Starting the fleet from cold"
+----------------------------------------
+# The CONTROLLER is 192.168.1.120, hostname rbxtk-020: the machine with no node
+# and with controller/hosts.txt. Prompt rubix@rbxtk-0NN = machine .1NN.
+# Power it on first; everything below runs there.
+#
+# 1. press the power button on every machine fleet.py lists, then wait 3 minutes.
+#    The nodes come up BY THEMSELVES - each slot is an enabled systemd unit
+#    (rubixgoplatform@<slot>) and each database container is --restart always.
+#    Nothing starts a node by hand. Only the explorer on .123 is started by hand.
+cd ~/Desktop/rubix/rubix-lab/controller
+python3 fleet.py hosts --include-fixed       # who should be on
+./preflight-check.sh --include-fixed         # want: N/N machine(s) fully ready
+./restart-nodes.sh --include-fixed           # only if step above showed nodes down
+./p2p-check.sh --include-fixed               # want: every node able to receive, 0 IPFS restarts
+python3 node-versions.py --include-fixed     # want: Uniform
+python3 check-nodes.py --include-fixed       # nodes, DIDs, RBT before the day's work
+python3 faucet-setup.py                      # quorum setup died with the power - no test funds without it
+# explorer + UI on .123: the Explorer block below
+python3 ~/Desktop/rubix/rubix-lab/controller/ui/server.py &   # optional, :8470
+cd test-plan/full-test && python3 smoke_test.py               # the real "is it up"
 
 A. Roles: controller/hosts.txt (fullnode .101-.104, faucet .105,
    faucet-quorum .106, controller .120, explorer .123, the rest pool)
@@ -121,3 +146,49 @@ On a machine:
 journalctl -u rubixgoplatform@3 -f          # node 3's service log
 tail -f ~/Desktop/rubix/rubix-lab/nodes/node3/log.txt     # node 3's own log
 curl -s http://localhost:20300/rubix/v1/node/peer_id
+
+Explorer + its UI (on .123, which runs no node on purpose - its own IPFS would
+fight the nodes'. Needs a local Postgres: db "explorer", user postgres /
+postgres123 on 5432. No Docker.)   Full detail: SETUP-RUNBOOK Phase J
+----------------------------------------
+# all of these at .123's own keyboard, except the curl
+systemctl is-active postgresql                           # must be: active
+#   not installed:  sudo apt install -y postgresql && sudo systemctl enable --now postgresql
+#   no db/password: sudo -u postgres psql -c "CREATE DATABASE explorer;"
+#                   sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'postgres123';"
+PGPASSWORD=postgres123 psql -h localhost -p 5432 -U postgres -d explorer -c '\dt'   # the explorer's own path
+pgrep -af explorer-server                                # nothing = free to start; else pkill -f explorer-server
+sha256sum /home/rubix/testnetswarm.key | cut -c1-12      # must equal the controller's lab key
+cd ~/Desktop/rubix/rubix-de-explorer
+./explorer-server -testnet -swarmkey /home/rubix/testnetswarm.key     # Ctrl+C stops it
+tail -f logs/$(ls -t logs | head -1)                     # in a 2nd terminal: it logs to a dated file, not the screen
+curl -s http://192.168.1.123:8082/api/get-txn-count; echo             # from anywhere in the lab
+cd ~/Desktop/rubix/rubix-de-explorer-ui && npm run dev -- --host 0.0.0.0    # UI on :3000
+# UI .env VITE_API_BASE_URL_TESTNET is resolved by the BROWSER: localhost:8082 works
+# only in a browser on .123. For any other desk set it to http://192.168.1.123:8082.
+# The explorer records only what arrives while it runs: start it BEFORE the run it should show.
+# Over SSH instead, it needs nohup to survive the session:
+#   ssh rubix@192.168.1.123 'cd ~/Desktop/rubix/rubix-de-explorer && nohup ./explorer-server -testnet -swarmkey /home/rubix/testnetswarm.key >> logs/run.out 2>&1 </dev/null & echo started'
+
+Test runs                                  Full detail: SETUP-RUNBOOK Phase K
+----------------------------------------
+cd ~/Desktop/rubix/rubix-lab/controller
+python3 node-versions.py --include-fixed    # must end "Uniform" - one build on every node
+./p2p-check.sh --include-fixed              # every node still holds its IPFS listener
+python3 faucet-setup.py                     # re-arm the faucet quorum after any restart
+cd test-plan/full-test
+python3 smoke_test.py                       # quick fleet-wide transfer check
+python3 test_runner.py                      # the master catalogue
+python3 test_runner.py --cases basic        # or: issues, prs, chain, unpledged
+python3 ~/Desktop/rubix/rubix-lab/controller/ui/server.py    # lab web UI on :8470
+# Reports land in reports/pdf, reports/json, reports/logs. One run at a time (fleet-run.lock).
+
+Shut the fleet down, and bring it back
+----------------------------------------
+cd ~/Desktop/rubix/rubix-lab/controller
+python3 shutdown-fleet.py                   # prints the plan, changes nothing
+python3 shutdown-fleet.py --apply           # stops every node, then powers the machines off
+# Back: power button on each desktop -> ./preflight-check.sh --include-fixed
+#       -> ./restart-nodes.sh --include-fixed -> ./p2p-check.sh --include-fixed
+#       -> python3 node-versions.py --include-fixed (a machine that missed a deploy reads MIXED)
+#       -> python3 faucet-setup.py -> the explorer above

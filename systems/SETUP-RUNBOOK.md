@@ -1,21 +1,171 @@
-# Rubix Lab — Environment Setup Runbook
+# Rubix Lab — Setup and Operating Runbook
 
-Follow this in order. Each phase ends with a check — do not move on until it
-passes. The goal: from machines running the old single-node install (or bare
-machines) to **every node reachable on the lab's custom testnet, every DID
-created, the faucet funded and the smoke test passing**.
+## Start here — which of the two jobs is yours?
 
-What the lab imitates: Rubix's default testnet — testnet mode, a
-`testnetswarm.key`, a fixed bootstrap list and an allowlist of minters — on a
-network of its own: the lab's swarm key, the lab's four fullnodes as the
-bootstrap peers, and the lab's faucet DIDs as the allowed minters, compiled
-into the `vaishnav/temp-custom-testnet` build every node runs.
+> **The lab is already installed. It is switched off.**
+> → **"Starting the fleet from cold"**, the next section. Ten minutes, nothing
+> is rebuilt, every DID and every RBT is still there.
+>
+> **Bare machines, or the fleet has to be built again from nothing.**
+> → **Phases A-K**, in order. Hours, and it **destroys what is there**: Phase D
+> wipes every node's database, Phase F mints new faucet DIDs. Everything the
+> fleet holds — roughly 918 DIDs and 400,000 RBT of accumulated test state — is
+> gone.
 
-Commands run on the **controller** unless a step says otherwise, from
-`~/Desktop/rubix/rubix-lab/controller`; the product repo is at
-`~/Desktop/rubix/rubixgoplatform`. Every machine keeps the lab in the same
-place, `~/Desktop/rubix/rubix-lab`. Every controller tool reads `controller/hosts.txt` through
-`controller/fleet.py`.
+⚠️ **If you only need the lab running again, do NOT start at Phase A.** It is
+the rebuild, and it cannot be undone.
+
+**How to read this.** Every command block says where it runs: *on the
+controller* (.120, from `~/Desktop/rubix/rubix-lab/controller` — the default
+when nothing says otherwise), *at a lab machine's own keyboard*, or *over SSH
+from the controller*. Every step ends with a **Check** — what the output must
+say before you move on. Every machine keeps the lab in the same place,
+`~/Desktop/rubix/rubix-lab`; the product repo is at
+`~/Desktop/rubix/rubixgoplatform`; every controller tool reads
+`controller/hosts.txt` through `controller/fleet.py`.
+
+What the lab is: ~30 office desktops running one private Rubix testnet — four
+fullnodes, a faucet pair, 22 pool machines of nine nodes each, a controller that
+drives everything, and an explorer. It imitates Rubix's default testnet (testnet
+mode, a `testnetswarm.key`, a fixed bootstrap list, an allowlist of minters) on
+a network of its own: the lab's swarm key, the lab's four fullnodes as the
+bootstrap peers, the lab's faucet DIDs as the allowed minters, compiled into the
+build every node runs (`vaishnav/custom-testnet-Nov-30`, commit `c7a9bd05`, as
+of 2026-12-28 — `node-versions.py` says what is actually out there).
+
+---
+
+## Starting the fleet from cold
+
+Everything is installed, the LAN is up, the machines are off. Nothing below
+changes a node's data. Work down the list; each step says what the output must
+say.
+
+### Which machine is the controller?
+
+**`192.168.1.120`, hostname `rbxtk-020`.** Every machine in the lab is named
+`rbxtk-0NN` after the last part of its address, so the shell prompt tells you
+where you are: `rubix@rbxtk-020` is the controller, `rubix@rbxtk-025` is .125.
+
+It is the machine that **runs no Rubix node** and holds the tooling. To be sure
+you are on it:
+```
+hostname -I
+ls ~/Desktop/rubix/rubix-lab/controller/hosts.txt
+```
+**Check:** the address is `192.168.1.120`, and `hosts.txt` is there — that file
+is the lab's host list and exists on no other machine. The two other
+no-node machines are .123 (the explorer) and any machine left out of `hosts.txt`.
+
+Power the controller on first and work from its keyboard or over TeamViewer.
+Everything below runs there, from `~/Desktop/rubix/rubix-lab/controller`, unless
+a step says otherwise.
+
+### The steps
+
+**1. Power on every machine** — the physical button on each desktop. Nothing in
+the lab configures Wake-on-LAN, so this part cannot be done from a keyboard.
+Which machines, from the controller:
+```
+cd ~/Desktop/rubix/rubix-lab/controller
+python3 fleet.py hosts --include-fixed
+```
+A machine commented out of `hosts.txt` is deliberately out — leave it off.
+
+**The nodes start by themselves.** Nobody starts a node by hand: the install
+enabled each one as a systemd unit (`systemctl enable --now
+rubixgoplatform@<slot>`), so every slot starts at boot, and each node's
+PostgreSQL container runs with `--restart always`, so Docker brings the
+databases back too. Powering a machine on brings up its nine nodes, its nine
+databases and its IPFS daemons, in that order, with no instruction from the
+controller. The explorer on .123 is the one exception — it is not a service, and
+Phase J starts it by hand.
+
+So give the fleet **3 minutes** before checking anything. The unit waits on
+`docker.service`, Docker waits on the network, and a check run too early reports
+failures that fix themselves a minute later.
+
+**2. Is everything up? Run on the controller:**
+```
+cd ~/Desktop/rubix/rubix-lab/controller
+./preflight-check.sh --include-fixed
+```
+**Check:** every machine `ok` across SSH, DOCKER, CLOCK, UNITS, PGSQL, BIN,
+SUDO, API, and the DID count at target (`38/38` for a pool machine). The last
+line should read `N/N machine(s) fully ready`.
+
+A machine that is not ready: see *Common problems* at the end — the three that
+happen are a machine that never came back on the network, a machine whose nodes
+did not start, and a machine that was never installed.
+
+**3. Pick up any node that did not come back.** Skip this if step 2 said every
+machine is ready — the nodes start themselves, so there is usually nothing to do
+here. Otherwise, on the controller:
+```
+./restart-nodes.sh --include-fixed
+```
+It restarts only what is down, and stops all of a machine's nodes before
+starting any (a Rubix shutdown kills every IPFS on its machine).
+**Check:** it reports every selected node up.
+
+**4. Can every node still receive? Run on the controller:**
+```
+./p2p-check.sh --include-fixed
+```
+**Check:** `N/N machine(s) with every node able to receive`, and
+`IPFS restarts since the nodes started: 0`. A node can answer its API and still
+be deaf — it would silently receive nothing in a test. The line names the fix:
+`./restart-nodes.sh --host <ip> --force`.
+
+**5. Is every node on the same build? Run on the controller:**
+```
+python3 node-versions.py --include-fixed
+```
+**Check:** the last line says `Uniform`, naming one commit. `MIXED` means a
+machine was off during the last deploy and came back on the old build — deploy
+to it:
+```
+cd exec-update
+PREBUILT_BINARY="$HOME/Desktop/rubix/rubix-lab/systems/prerequisite/rubixgoplatform" ./update-exec.sh <branch> <that machine's ip>
+cd .. && python3 node-versions.py --include-fixed
+```
+
+**6. Count the nodes, the DIDs and the money. Run on the controller:**
+```
+python3 check-nodes.py --include-fixed
+```
+**Check:** `Reachable: N/N node(s)`; the DID count matches the layout (plus the
+four fullnodes' own DIDs, which the layout does not count); the faucet (.105)
+and the faucet quorum (.106) each hold tens of thousands of RBT. This is also
+the record of what the fleet held before the day's work.
+
+**7. Re-arm the faucet quorum. Run on the controller:**
+```
+python3 faucet-setup.py
+```
+Quorum setup lives in memory and died with the power. Without this no test can
+be funded. It never mints once the faucet node has a quorum, so re-running it is
+safe.
+**Check:** it reports the faucet quorum set up (it does not mint).
+
+**8. The explorer and its UI on .123** — Phase J. Start it **before** any run you
+want it to show: it records only what arrives while it is running.
+
+**9. The lab web UI (optional). Run on the controller:**
+```
+python3 ~/Desktop/rubix/rubix-lab/controller/ui/server.py
+```
+Opens at `http://192.168.1.120:8470` — fleet, run builder, live runs, reports.
+
+**10. Prove the fleet actually transacts. Run on the controller:**
+```
+cd test-plan/full-test
+python3 smoke_test.py
+```
+**Check:** every node sends and its transfer is credited. This is the real
+answer to "is the lab up" — steps 2-6 only say the processes are alive.
+
+Then Phase K to run the tests.
 
 ---
 
@@ -243,8 +393,18 @@ Then write their peer IDs into `systems/bootstrap-nodes.txt`:
 ```
 cd ~/Desktop/rubix/rubix-lab && { grep '^#' systems/bootstrap-nodes.txt; for h in 101 102 103 104; do p=$(curl -s --max-time 5 http://192.168.1.$h:20000/rubix/v1/node/peer_id | python3 -c 'import json,sys; print(json.load(sys.stdin)["message"])' 2>/dev/null); case "$p" in 12D3Koo*) echo "/ip4/192.168.1.$h/tcp/4002/p2p/$p" ;; *) echo "ERROR: .$h gave no peer ID" >&2 ;; esac; done; } > systems/bootstrap-nodes.new && mv systems/bootstrap-nodes.new systems/bootstrap-nodes.txt && cat systems/bootstrap-nodes.txt
 ```
-Commit and push `systems/bootstrap-nodes.txt`, then give the fullnodes each
-other and restart them:
+⚠️ **Commit and push `systems/bootstrap-nodes.txt` — it is empty in git.** Only
+the comment header is committed; the four multiaddrs have always been filled in
+here and left uncommitted, so a fresh copy of the repo installs nodes with
+`testnet_bootstrap_nodes = []` and they never find the fleet (this is what
+happened to .125 on 2026-12-28). While the file is empty, do **not** run
+`install-nodes.sh --force` on a working machine either: `setup.sh` syncs each
+`config.toml`'s bootstrap line to this file, so it would strip a good machine's
+list too. Check it any time with:
+```
+grep -c '^/ip4/' ~/Desktop/rubix/rubix-lab/systems/bootstrap-nodes.txt    # must be 4
+```
+Then give the fullnodes each other and restart them:
 ```
 cd ~/Desktop/rubix/rubix-lab/controller
 ./install-nodes.sh --role fullnode --force
@@ -398,8 +558,9 @@ already on the controller; psql is not):
 ```
 for h in 101 102 103 104; do python3 -c "import psycopg2; c = psycopg2.connect(host='192.168.1.$h', port=5433, dbname='rubix', user='rubix', password='rubixpass'); cur = c.cursor(); cur.execute('SELECT count(*) FROM fullnode_transactions'); print('.$h', cur.fetchone()[0])"; done
 ```
-Then bring up the explorer on .123 (moved from .102) and confirm it shows
-them too.
+Then bring up the explorer on .123 (Phase J) and confirm it shows them too —
+it only records what arrives while it is running, so start it before the smoke
+test if you want these transactions in it.
 
 **Check:** the smoke test passes, all four fullnodes have rows, and the
 explorer shows the transactions.
@@ -415,6 +576,269 @@ python3 test_runner.py --collect-versions
 ```
 Limits recorded on the old 31-node fleet do not carry over — e.g.
 `senders: "all"` cases now run ~230 senders through one quorum.
+
+---
+
+## Phase J — The explorer and its UI (.123)
+
+The explorer is a separate program from the nodes, kept on **.123**:
+
+| | |
+|---|---|
+| Backend | `~/Desktop/rubix/rubix-de-explorer` — rubixchain/**rubix-de-explorer**, branch `vaishnav/temp-custom-testnet`, commit `40e36ec` |
+| Binary | `explorer-server` in that folder, built 2026-10-15. **.123 has no Go**, so this prebuilt binary is the only way to run it |
+| UI | `~/Desktop/rubix/rubix-de-explorer-ui` — rubixchain/rubix-de-explorer-ui, a Vite/React app |
+
+It runs on the one machine that deliberately runs **no Rubix node**, because it
+starts an IPFS daemon of its own: a node's shutdown falls through to
+`killall -9 ipfs` (`core/shutdown_manager.go:280-300`) and would kill the
+explorer's daemon, and whatever stops the explorer's IPFS leaves that machine's
+nodes deaf (they keep answering their API, but no peer can reach them until they
+are restarted).
+
+Four facts, all confirmed from its code and its startup log:
+
+- **It only listens live.** It subscribes to `rubix_txn`, `rubix_did` and
+  `rubix_unpledge` (`database/models/constants.go` — the README's `rubix_txns`
+  is wrong) and never catches up. Start it **before** anything you want it to
+  show; the faucet mint publishes each genesis once.
+- **No Docker.** It needs a PostgreSQL server of its own — on .123 the system
+  one (`systemctl is-active postgresql`), nothing to do with the nodes'
+  containers on 5433+. It reads `PG_HOST`, `PG_USER`, `PG_PASSWORD`, `PG_DB`,
+  `PG_PORT` (`database/database.go`) and falls back to
+  `localhost / postgres / postgres123 / explorer / 5432`. **This tree has no
+  `.env`**, so those defaults are what apply. Tables it creates itself (GORM
+  AutoMigrate); the `explorer` database has to exist.
+- **Its IPFS is bundled and separate from the nodes'**: binary
+  `ipfs/ipfs_bin/ipfs-linux`, repo `ipfs/.ipfs`, swarm on **4001**, IPFS API on
+  **5001**, mDNS on, the default bootstrap nodes removed and
+  `LIBP2P_FORCE_PNET=1`. Those ports do not collide with a node's (4002+i and
+  5002+i). After a power cut it finds a stale `ipfs/.ipfs/repo.lock` and clears
+  it itself at the next start.
+- **It keeps its own copy of the minter allowlist** (`util/minter_allowlist.go`
+  — commit `40e36ec` is "minter allowlist: new DIDs added for custom testnet"),
+  so new faucet DIDs go in there as well as in the node build (Phase F2).
+
+### J1. The database (PostgreSQL on .123)
+
+The explorer keeps its own database. This is **not** one of the nodes'
+`rubix-db-<N>` containers and has nothing to do with Docker: it is the system
+PostgreSQL on .123, and the explorer connects to it over TCP as
+`postgres / postgres123` on `localhost:5432`, database `explorer`
+(`database/database.go` defaults, and this tree has no `.env` to override them).
+
+**1. Is it there? Run at .123's own keyboard:**
+```
+systemctl is-active postgresql
+```
+**Check:** `active`. If it says `inactive` or `could not be found`, install and
+enable it — once per machine:
+```
+sudo apt update
+sudo apt install -y postgresql
+sudo systemctl enable --now postgresql
+systemctl is-active postgresql
+```
+
+**2. The database and the password. Run at .123's own keyboard:**
+```
+sudo -u postgres psql -c "\l" | grep explorer
+```
+**Check:** a line naming `explorer`. If there is none, create it, and set the
+password the explorer expects (harmless to re-run — it just sets it again):
+```
+sudo -u postgres psql -c "CREATE DATABASE explorer;"
+sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'postgres123';"
+```
+
+**3. Prove the explorer's own connection works.** The two commands above go
+through the local socket as the `postgres` system user, which always works and
+therefore proves nothing about the explorer's path. This is the real check —
+same host, port, user, password and database the explorer uses:
+```
+PGPASSWORD=postgres123 psql -h localhost -p 5432 -U postgres -d explorer -c '\dt'
+```
+**Check:** either `Did not find any relations.` (first ever start — the explorer
+creates its own tables with GORM AutoMigrate) or a list of tables. A
+`password authentication failed` means step 2's `ALTER USER` was not run; a
+`could not connect` means PostgreSQL is not listening on 5432.
+
+If the explorer later logs `Failed to connect WriteDB`, it is one of these three
+— work back through them in order.
+
+### J2. Is anything already running?
+
+The explorer refuses to start twice: the second one cannot bind 8082 and cannot
+open the IPFS repo. **Run at .123's own keyboard:**
+```
+pgrep -af explorer-server
+ss -ltn | grep -E ':8082|:3000'
+```
+**Check:** nothing printed = nothing running, go on to J3. If it IS running and
+you want a fresh one:
+```
+pkill -f explorer-server
+sleep 3
+pgrep -af explorer-server || echo "stopped"
+```
+It clears its own stale `ipfs/.ipfs/repo.lock` at the next start, so a hard kill
+or a power cut needs no cleanup.
+
+### J3. The swarm key
+
+With an old key the explorer joins nothing and shows nothing — the key was
+replaced fleet-wide on 2026-10-14. Compare the two fingerprints.
+
+**Run at .123's own keyboard:**
+```
+sha256sum /home/rubix/testnetswarm.key | cut -c1-12
+```
+**Run on the controller:**
+```
+sha256sum ~/Desktop/rubix/rubix-lab/systems/prerequisite/testnetswarm.key | cut -c1-12
+```
+**Check:** the two strings are identical (`7ac5333ae232` on 2026-12-28). The
+`config/swarm.key` and `config/testswarm.key` in the explorer's own folder are
+the PUBLIC mainnet and testnet keys compiled into the build (`config/embed.go`)
+— not the lab's; that is why `-swarmkey` has to be given.
+
+### J4. Start the explorer
+
+**Run at .123's own keyboard**, in the foreground, so the first lines are on
+screen:
+```
+cd ~/Desktop/rubix/rubix-de-explorer
+mkdir -p logs
+./explorer-server -testnet -swarmkey /home/rubix/testnetswarm.key
+```
+Both flags are needed: `-swarmkey` joins the lab's private network, `-testnet`
+sets the network filter that rejects cross-network pubsub. Leave that terminal
+open — Ctrl+C stops the explorer.
+
+To start it **over SSH from the controller** instead (it must survive the
+session closing):
+```
+ssh rubix@192.168.1.123 'cd ~/Desktop/rubix/rubix-de-explorer && mkdir -p logs && nohup ./explorer-server -testnet -swarmkey /home/rubix/testnetswarm.key >> logs/run.out 2>&1 </dev/null & echo started'
+```
+
+**Where its logs go.** A few seconds in, the explorer redirects its own output
+into a dated file `logs/explorer_<date>_<time>.log`, so the terminal running it
+goes quiet and `-h` prints only a banner. **Run at .123's own keyboard** in a
+second terminal:
+```
+cd ~/Desktop/rubix/rubix-de-explorer
+tail -f logs/$(ls -t logs | head -1)
+```
+Those files grow large on a busy fleet (one reached 162 MB over six weeks) —
+delete old ones, never the one in use.
+
+**Check — in the log:** `Using custom swarm key (/home/rubix/testnetswarm.key)`,
+`Swarm Key Loaded`, `IPFS daemon is ready`,
+`Successfully subscribed to IPFS PubSub topic: rubix_txn` (and `rubix_did`,
+`rubix_unpledge`), `Explorer Server listening on port :8082`.
+
+**Check — run on the controller:**
+```
+curl -s http://192.168.1.123:8082/api/get-txn-count; echo
+```
+A count comes back (e.g. `{"all_transaction_count":460252}`), and it grows while
+a test run is going.
+
+### J5. The UI
+
+**Run at .123's own keyboard** (`node_modules` is already there; `npm install`
+only if that folder is missing):
+```
+cd ~/Desktop/rubix/rubix-de-explorer-ui
+npm run dev -- --host 0.0.0.0
+```
+It serves on **port 3000**: open `http://192.168.1.123:3000`. The
+`--host 0.0.0.0` makes it answer other machines; without it Vite binds localhost
+only and the page opens on .123 alone. Leave that terminal open — Ctrl+C stops
+the UI. (`npm run dev` is Vite's dev server, the only way this copy runs; there
+is no build or service.)
+
+⚠️ **Check which backend it points at.** `.env` holds
+`VITE_API_BASE_URL_TESTNET`, and the **browser** resolves it, not the server. On
+.123 it reads `http://localhost:8082`, which works only in a browser running on
+.123 itself — from any other desk that address is that desk's own machine. To
+open the UI from elsewhere:
+```
+cd ~/Desktop/rubix/rubix-de-explorer-ui
+sed -i 's|VITE_API_BASE_URL_TESTNET=.*|VITE_API_BASE_URL_TESTNET=http://192.168.1.123:8082|' .env
+cat .env
+```
+then restart `npm run dev` (Vite reads `.env` only at startup; the backend sets
+`cors.Default()`, so a cross-origin GET is allowed). `VITE_API_MARKET_INFO`
+points at a public market-figures URL; on an isolated lab that one call fails
+and nothing else breaks.
+
+**Check:** the page lists transactions, and they match
+```
+curl -s 'http://192.168.1.123:8082/api/get-latest-transactions?limit=5'
+```
+If the page loads but every panel is empty, it is almost always the `.env`
+address above — the browser is calling its own machine, not .123.
+
+---
+
+## Phase K — Test runs
+
+Before every run (the first three are the usual reasons a run is wasted):
+```
+cd ~/Desktop/rubix/rubix-lab/controller
+python3 node-versions.py --include-fixed     # must end "Uniform" - one build on every node
+./p2p-check.sh --include-fixed               # every node still holds its IPFS listener
+python3 faucet-setup.py                      # re-arm the faucet quorum (its setup is in memory,
+                                             # lost on any restart; it never mints twice)
+python3 check-nodes.py --include-fixed       # DIDs and balances; quorums need >= 1000 RBT
+```
+
+Then the suites — all from `controller/test-plan/full-test`:
+```
+python3 test_runner.py                       # the master catalogue (17 cases)
+python3 test_runner.py --cases basic         # basic operations at scale
+python3 test_runner.py --cases issues        # one check per known Rubix issue
+python3 test_runner.py --cases prs           # the last PRs' features and fixes
+python3 test_runner.py --cases chain         # the non-monolithic chain checks
+python3 test_runner.py --cases unpledged     # the unpledged whole token
+python3 smoke_test.py                        # a quick fleet-wide transfer check
+```
+`--collect-versions` records each node's build in the report. Only **one run at
+a time**: every runner takes `full-test/fleet-run.lock` first and refuses while
+another holds it.
+
+Results land in `reports/pdf` (the report to read), `reports/json` (the same
+data plus the DB evidence) and `reports/logs`. The report explains every case
+step by step — what the lab did, what Rubix must do, where it stopped and why.
+
+The lab's own web UI — fleet view, run builder, live run, reports — is on the
+controller:
+```
+python3 ~/Desktop/rubix/rubix-lab/controller/ui/server.py       # http://192.168.1.120:8470
+```
+It starts runs as its own `test_runner.py` subprocess, so a browser reload or a
+UI restart never interrupts one.
+
+---
+
+## Shutting the fleet down, and bringing it back
+
+Stop the nodes cleanly first, then power the machines off — never a bare power
+cut, which can leave a node mid-consensus:
+```
+cd ~/Desktop/rubix/rubix-lab/controller
+python3 shutdown-fleet.py                    # prints the plan, changes nothing
+python3 shutdown-fleet.py --apply            # asks for the sudo password once
+python3 shutdown-fleet.py --apply --nodes-only   # stop the nodes, leave Ubuntu running
+```
+It never touches the controller, leaves machines commented out of `hosts.txt`
+alone, and checks the password on every machine before powering any of them off.
+Phase 1 is covered by the `setup.sh` sudo grant; the power-off is not, which is
+why it asks.
+
+**Coming back: "Starting the fleet from cold", at the top of this document.**
+It is by hand from the power buttons on — nothing here configures Wake-on-LAN.
 
 ---
 
@@ -495,8 +919,15 @@ funds their DIDs from the faucet as cases need them.
 
 ## Common problems
 
+The first four are what goes wrong when the fleet is powered back on.
+
 | Symptom | Likely cause |
 |---|---|
+| Preflight says `No route to host` / `SSH FAIL` for a whole machine, right after a power-on | Most often it is simply still booting — wait 2 minutes and re-run `./preflight-check.sh --host <ip>`. If it stays: `ping -c3 <ip>` from the controller. Ping works but SSH does not → a firewall on the machine (`sudo ufw status` at its keyboard). No ping at all → it is off, or came back on a different address (`ip -brief addr` at its keyboard); set it back to its own address rather than editing `hosts.txt`, because every other node's peer records name it. Genuinely dead → comment it out of `hosts.txt` with the date and the reason. |
+| The machine's own screen shows all nine nodes up, but the controller cannot reach it | The console probes `127.0.0.1`, so it reports the nodes, not the network. Believe the controller: the row above. |
+| Preflight says `9/9` units but `0/9` API, or BIN/PGSQL short | The nodes did not start. `./restart-nodes.sh --host <ip> --force`. If they still do not: `ssh rubix@<ip> 'systemctl is-enabled docker; journalctl -u rubixgoplatform@0 -n 50'` — the unit needs `docker.service`, so Docker not enabled at boot stops every node without ever reaching the binary. |
+| A machine has no `nodes/` folder, no Docker, no SSH key — nothing | It was never installed, or was reinstalled. Not a start-up problem: *Bringing a machine back, or adding one*, below. |
+| The node console is not on a machine's screen | Its autostart entry only fires **at login**, so a session that was already open when the lab was installed never gets it. Run `~/Desktop/rubix/rubix-lab/systems/console/rubix-console.sh` in any terminal there, or log out and back in. An idle fleet writes no log lines, so a still screen is normal — press `s` for the status table. |
 | `failed to load listeners: no sockets found via socket activation` | `docker.socket` was stopped. See the box in Phase C. |
 | `Start request repeated too quickly` | systemd rate-limited the unit. `sudo systemctl reset-failed <unit>` first, then fix the cause. |
 | `setup.sh` refuses: old container `node`, or a port "already taken by container" | An old install is still there — Phase D. |

@@ -4,7 +4,17 @@ Scripts and tools for setting up and managing the Rubix Lab (In Office) testing
 environment — a private Rubix network of office desktops, nine nodes on each,
 used to test releases, bug fixes and new features.
 
-**New here? Start with [systems/SETUP-RUNBOOK.md](systems/SETUP-RUNBOOK.md).**
+**[systems/SETUP-RUNBOOK.md](systems/SETUP-RUNBOOK.md) is the one document to
+read.** It opens by asking which of two jobs you have:
+
+- **the lab is installed and switched off** → its *Starting the fleet from cold*
+  section: power on, six checks, re-arm the faucet, explorer, smoke test;
+- **bare machines, or a rebuild** → its Phases A-K, which **wipe every node's
+  database and mint new faucet DIDs**.
+
+Running tests, the explorer and its UI, and shutting the fleet down are in there
+too. [systems/LAB-QUICKREF.txt](systems/LAB-QUICKREF.txt) is the same thing as
+commands only.
 
 ## Layout
 
