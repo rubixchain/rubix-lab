@@ -358,7 +358,10 @@ def main():
     args = p.parse_args()
 
     import fleet as fleet_inventory
-    rc.use_fleet_roles(fleet_inventory.load_hosts(args.hosts or None))
+    # load_hosts takes its default from its own signature, so the path is left
+    # out rather than passed as None.
+    rc.use_fleet_roles(fleet_inventory.load_hosts(args.hosts) if args.hosts
+                       else fleet_inventory.load_hosts())
     ok, note = rc.faucet_ready(arm=True)
     print("faucet: {}".format(note))
 
