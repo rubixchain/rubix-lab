@@ -364,9 +364,18 @@ def counting_rules(ports, watched):
     A rule with no -j target counts the packets it matches and falls through to
     the next rule, and a chain that reaches its end returns to where it was
     called from. So RUBIXSEC_SEEN is pure accounting: the policy rules in
-    RUBIXSEC decide what happens, exactly as they would without it."""
+    RUBIXSEC decide what happens, exactly as they would without it.
+
+    It is INSERTED FIRST, above every ACCEPT and DROP. Appended last - as it
+    was until 2026-12-29 - it saw only packets that fell through the whole
+    chain: established traffic was accepted at rule 2 and never counted, so the
+    "replies to connections opened outward" line always read zero; dropped
+    packets were counted by nobody, so the tight rungs could never show who had
+    tried; and a port opened to named peers was accepted above the counters
+    too. The 2026-12-29 load run read empty paths for swarm-peers and all-shut
+    for exactly that reason."""
     lines = ["sudo iptables -N {s} 2>/dev/null || sudo iptables -F {s}".format(s=SEEN),
-             "sudo iptables -A {c} -j {s}".format(c=CHAIN, s=SEEN)]
+             "sudo iptables -I {c} 1 -j {s}".format(c=CHAIN, s=SEEN)]
     for ip in watched:
         lines.append("sudo iptables -A {} -s {}".format(SEEN, ip))
         # Replies on connections opened OUTWARD from this machine. With every
@@ -490,6 +499,8 @@ def apply_profile(machine, profile, ports, controller, container, peers=(),
         return lines
     # The counting chain goes on after the policy rules, then both counters are
     # zeroed, so what they read afterwards belongs to this operation alone.
+    # counting_rules inserts its jump at the TOP of the policy chain, so the
+    # order these lines are run in does not decide what is counted.
     lines = lines + counting_rules(ports, watched or peers) + [
         "sudo iptables -Z {}".format(CHAIN), "sudo iptables -Z {}".format(SEEN)]
     ok, out = machine.run(" && ".join(lines) + " && echo applied", timeout=120, sudo=True)
@@ -978,8 +989,8 @@ def summarise_load(rows):
     print("=" * 78)
     print("What happened under load, rung by rung")
     print("=" * 78)
-    print("   {:<12} {:<9} {:>11} {:>8} {:>7} {:>9} {}".format(
-        "PROFILE", "ROLE", "CREDITED", "REFUSED", "UNREACH", "RSS MB", "BULK"))
+    print("   {:<12} {:<9} {:>10} {:>8} {:>7} {:>6} {:>7} {}".format(
+        "PROFILE", "ROLE", "CREDITED", "REFUSED", "UNREACH", "SHORT", "QTOKENS", "BULK"))
     for row in rows:
         record = row.get("load")
         if not record:
@@ -988,8 +999,6 @@ def summarise_load(rows):
             continue
         cont = record["continuous"]
         bulk = record.get("bulk") or {}
-        rss = max([v["rss_peak_mb"] for v in
-                   (row.get("pressure") or {}).get("by_node", {}).values()] or [0])
         # The tight rungs close the receiver's own database, so most of a
         # window's deliveries can only be read once the ports reopen. Counting
         # only what was readable at the time is how the 2026-12-24 run called
@@ -1006,17 +1015,26 @@ def summarise_load(rows):
                 "credited" if bulk.get("credited") == "yes" else str(bulk.get("credited")))
         else:
             bulk_text = "refused"
-        print("   {:<12} {:<9} {:>11} {:>8} {:>7} {:>9} {}".format(
+        print("   {:<12} {:<9} {:>10} {:>8} {:>7} {:>6} {:>7} {}".format(
             row["profile"], row["role"],
             "{}/{}".format(credited, cont["attempted"]),
-            cont["refused"], cont["never_reached_rubix"], rss or "-", bulk_text))
+            cont["refused"], cont["never_reached_rubix"],
+            cont.get("shortages", 0),
+            row.get("quorum_free_tokens_before") if
+            row.get("quorum_free_tokens_before") is not None else "-",
+            bulk_text))
 
     print()
     print("   CREDITED counts what reached the receiver's DID on its own node, read")
     print("   after the ports reopened where the rung had closed the database itself.")
-    print("   UNREACH counts the refusals where the lab never got an answer from the")
-    print("   node at all - the only kind a closed port can produce. Everything else")
-    print("   came back from Rubix, which means Rubix was reached.")
+    print("   UNREACH counts only calls to the NODE UNDER TEST that went unanswered -")
+    print("   the one kind a closed port can produce. A call to another machine that")
+    print("   timed out is the lab's own path or a slow transfer, counted separately.")
+    print("   SHORT counts refusals where the payer or the quorum had no token the")
+    print("   planner could take; QTOKENS is the free tokens the signer held going in.")
+    print("   A rung whose SHORT is large measured a wallet, not a port - raise")
+    print("   --quorum-tokens and run it again.")
+    print("   RSS peaks and conntrack are in the report's \"pressure\" per row.")
     known = {}
     for row in rows:
         for group in ((row.get("load") or {}).get("continuous", {}).get("reasons") or []):
@@ -1109,6 +1127,13 @@ def main():
     p.add_argument("--bulk-tokens", type=int, default=1000, metavar="N",
                    help="part tokens in the one bulk transfer per window "
                         "(default 1000 = 100 RBT at 0.1 a token). 0 to skip it.")
+    p.add_argument("--quorum-tokens", type=int, default=1500, metavar="N",
+                   help="free RBT the signing quorum is topped up to before every "
+                        "load window (default 1500). Counted in tokens, not value: "
+                        "every pledge holds at least one token until the receiver "
+                        "spends onward, so a quorum needs roughly one per transfer "
+                        "it signs. Too low and a rung measures its empty wallet "
+                        "instead of its ports.")
     p.add_argument("--parts-bank", default="", metavar="IP:PORT",
                    help="a node whose first DID already holds the part tokens "
                         "the parcel is built from. Without it one is looked for "
@@ -1154,7 +1179,11 @@ def main():
         continuous = per_machine * args.scale * load_ops.PART_RBT
         bulk = load_ops.parcel_amount(args.bulk_tokens)
         windows = len(profiles) * len(roles)
-        draw = (continuous + bulk) * windows + bulk * 2
+        # The quorum is topped up to a token count before every window, because
+        # its pledges are held; the first window pays for most of it and the
+        # rest replaces what stayed pledged.
+        quorum_draw = args.quorum_tokens + 0.5 * args.quorum_tokens * (windows - 1)
+        draw = (continuous + bulk) * windows + bulk * 2 + quorum_draw
         print("   a window is about {} transfers of {} RBT from each of {} machines"
               .format(per_machine, load_ops.PART_RBT, args.scale))
         print("   {} window(s) of {}s: about {:.0f} minutes of load, and up to about "
@@ -1344,13 +1373,19 @@ def main():
             for role in roles:
                 sender_floor = quorum_floor = None
                 if args.load:
-                    # Each payer makes hundreds of transfers in a window, and
-                    # the signer pledges for every one of them.
+                    # A window is counted in TOKENS, not RBT. Every pledge holds
+                    # at least one token until the receiver spends onward
+                    # (core/callback.go:14-19), so a quorum signing a sustained
+                    # stream needs about one token per transfer - value says
+                    # nothing. On 2026-12-29 the quorum was funded 430 RBT,
+                    # signed 394 transfers across the first windows, and then
+                    # refused 4,333 with "lockSelectedTokens: no tokens
+                    # provided": the tight rungs measured its empty wallet, not
+                    # its ports. prepare() runs with the ports still open, so
+                    # the top-up reaches the node under test as well.
                     per_machine = max(1, int(args.window / max(args.gap, 0.5)))
-                    sender_floor = round(per_machine * load_ops.PART_RBT * 1.5 + 5, 3)
-                    quorum_floor = round(
-                        per_machine * args.scale * load_ops.PART_RBT
-                        + load_ops.parcel_amount(args.bulk_tokens) + 50, 3)
+                    sender_floor = round(per_machine / 4.0 + 10, 3)
+                    quorum_floor = float(args.quorum_tokens)
                 also_point = []
                 if args.load and parcel:
                     also_point = [parcel["holder"], under_test]
@@ -1362,6 +1397,21 @@ def main():
                                  "verdict": "not run", "detail": detail})
                     print("   {:<9} NOT RUN - {}".format(role, detail))
                     continue
+                # What the signer has to pledge WITH, read while its database
+                # is still reachable. A window that ends in "no tokens
+                # provided" is read against this number, so an empty wallet is
+                # never mistaken for a closed port.
+                quorum_tokens_before = None
+                if args.load and args.apply:
+                    _, _, _q = roles_for(role, who)
+                    try:
+                        free = db.wallet_totals(_q["host"], who["dids"][_q["host"]])
+                        quorum_tokens_before = int(free.get(db.FREE, (0.0, 0))[1])
+                        print("      the signer {} holds {} free token(s) to pledge with"
+                              .format(_q["host"], quorum_tokens_before))
+                    except Exception as exc:
+                        print("      the signer's wallet could not be read: {}"
+                              .format(str(exc)[:120]))
                 # The parcel goes to this rung's payer with the ports still
                 # open, and any whole token the funding above left in that
                 # wallet is moved off - selection would spend it first and the
@@ -1447,7 +1497,8 @@ def main():
                              "sender": sender["host"], "receiver": receiver["host"],
                              "quorum": quorum["host"], "path": paths,
                              "pressure": pressure, "at_once": len(others) or 1,
-                             "parcel": parcel_note, "load": record})
+                             "parcel": parcel_note, "load": record,
+                             "quorum_free_tokens_before": quorum_tokens_before})
                 mark = "" if (args.load or verdict == expected.get(role)) else \
                     "  <-- differs"
                 print("   {:<9} {:<17} {}{}".format(

@@ -89,7 +89,65 @@ single out this node's connections from the other eight nodes' on the same
 machine. The only ways to cut one node's connections are to restart it, or to
 delete its flows from conntrack by owning PID.
 
-## Under load — built 2026-12-29, not yet run
+## Under load — first run 2026-12-29
+
+`port-necessity_2026-12-29_15-22-13.json`, node under test .107:20000, sender
+.108, receiver .110, quorum .111, 20 machines, eight windows of 420 s. Scored
+with the corrected classification (below):
+
+| Rung | Role | Credited | Refused | of which a token shortage |
+|---|---|---|---|---|
+| api-shut | receiver | 153 / 154 | 1 | 0 |
+| api-shut | quorum | 161 / 177 | 16 | 0 |
+| swarm-only | receiver | 181 / 189 | 8 | 0 |
+| swarm-only | quorum | 233 / 244 | 11 | 0 |
+| swarm-peers | receiver | 179 / 226 | 47 | 0 |
+| swarm-peers | quorum | 66 / 1934 | 1868 | **1859** |
+| all-shut | receiver | 15 / 407 | 392 | 140 |
+| all-shut | quorum | 9 / 2638 | 2629 | **2629** |
+
+**The finding: peers really do dial the swarm port inbound under load.** 2,541
+packets from twelve addresses arrived on 4002 while the node was signing at
+api-shut, and 129 from twenty-three while it was receiving. The 1 RBT runs
+never saw that — which is where "no inbound port at all" came from. Through
+both rungs where 4002 was open to everyone the node worked, with its API shut
+and then with its API and Postgres shut. So the API, Postgres, IPFS API,
+gateway, send, receive and listener ports are unnecessary under load too, and
+**4002 is the port that carries real inbound traffic**.
+
+**swarm-peers as receiver also worked** (179 credited; the 40 remaining
+refusals were the lab's own 60 s client timeout waiting on a counterparty's
+API, not the ports).
+
+**swarm-peers and all-shut as quorum are inconclusive**, and all-shut as
+receiver partly so: the quorum ran out of tokens to pledge with. Every pledge
+holds at least one token until the receiver spends onward, so a quorum signing
+a sustained stream needs about one token per transfer. It was funded 430 RBT,
+signed 394 transfers in the earlier windows, and then refused 4,488 with
+`lockSelectedTokens: no tokens provided`. Those rungs measured an empty wallet.
+
+**The bulk half did not run at all** — "no parcel was built" in every window.
+
+### Fixed after that run, not yet re-run
+
+* **The counting chain was in the wrong place.** It was appended to the end of
+  `RUBIXSEC`, so it only ever saw packets that fell through every ACCEPT and
+  DROP: established traffic was accepted at rule 2 and never counted (the
+  "replies to connections opened outward" line has structurally always read
+  zero), dropped packets were counted by nobody, and a port opened to named
+  peers was accepted above the counters. That is why swarm-peers and all-shut
+  show empty paths. It is now inserted at the TOP of the chain.
+* **`--quorum-tokens`** (default 1500): the signer is topped up to a token
+  count before every window, not to an RBT value. `prepare()` runs with the
+  ports still open, so this reaches the node under test as well.
+* **UNREACH now counts only unanswered calls to the node under test.** A
+  timeout calling a counterparty is the lab's own path or a slow transfer and
+  is reported separately.
+* **The R-31 pattern was far too broad** (`genesis|minter|allowlist`), so it
+  labelled `failed to update token_denom` as the allowlist bug. Narrowed, and a
+  token shortage is now named as a shortage rather than a refusal.
+
+## How it works
 
 Everything above moved **1 RBT: one whole token**, once, or once from each of
 eighteen machines at the same instant. That is enough to say what a connected

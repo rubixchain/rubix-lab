@@ -209,6 +209,8 @@ _UNREACHED = re.compile(
 KNOWN = [
     (re.compile(r"deadlock detected|40P01", re.I),
      "R-01 token_denom deadlock on concurrent fractional pledges"),
+    (re.compile(r"failed to update token_denom", re.I),
+     "R-01/R-30 the token_denom counter write failed"),
     (re.compile(r"not found in quorum tokens|marked unpledged", re.I),
      "R-08 a former quorum cannot spend what it pledged (checks.go:309)"),
     (re.compile(r"insufficient balance: current balance", re.I),
@@ -221,22 +223,50 @@ KNOWN = [
      "R-04/R-07 the quorum's copy of the chain disagrees"),
     (re.compile(r"did not exist with the peer", re.I),
      "R-14 a swallowed connection failure, reported as a missing DID"),
-    (re.compile(r"genesis|minter|allowlist", re.I),
+    # Narrowed on 2026-12-29: this was `genesis|minter|allowlist`, which matched
+    # any message mentioning a genesis transaction - including "failed to
+    # persist genesis transaction, err: ... failed to update token_denom",
+    # which is the counter write above, not the allowlist. The whole 12-29 load
+    # run read as R-31 because of it.
+    (re.compile(r"ValidateMinterAllowlist|whole-token genesis|"
+                r"genesis transaction is not allowed|"
+                r"transaction not found at height 0", re.I),
      "R-31 the whole-token genesis could not be fetched for a part"),
 ]
 
+# A shortage, not a port and not a bug: the wallet held no token the planner
+# could take at that moment. Checked BEFORE the list above, because the message
+# arrives wrapped in a pledge or build failure that would otherwise be read as
+# the quorum refusing. The 2026-12-29 run's tight rungs were decided by this -
+# 1,844 of 1,868 refusals at swarm-peers and 2,489 of 2,629 at all-shut - the
+# quorum having pledged every token it had, each pledge held until the receiver
+# spends onward (core/callback.go:14-19).
+SHORTAGE = (re.compile(r"no tokens provided|failed to lock tokens for split", re.I),
+            "the payer or the quorum had no token the planner could take - a "
+            "shortage, not a port")
 
-def classify_refusal(message):
+
+def classify_refusal(message, called="", under_test=""):
     """One refusal, placed. Returns a dict: Rubix's words, whether the lab ever
-    reached the node, the product issue it is already known to be, and whatever
-    rubix_reasons can read out of it (side, stage, code)."""
+    got an answer, whether that call even went to the node whose ports are
+    closed, the product issue it is already known to be, and whatever
+    rubix_reasons can read out of it (side, stage, code).
+
+    `called` is the node the lab called - the payer, whose API starts the
+    transfer. Only when that is the node under test can an unanswered call mean
+    anything about ports. On 2026-12-29 every "never reached Rubix" in the
+    receiver rungs was the lab's own 60 s client timeout waiting on a
+    COUNTERPARTY's API, whose ports the rung never touched."""
     text = (message or "").strip()
     out = {"reason": text[:300], "reached_rubix": not bool(_UNREACHED.search(text)),
-           "known_issue": ""}
+           "known_issue": "", "called": called,
+           "at_node_under_test": bool(called) and called == under_test}
     for pattern, name in KNOWN:
         if pattern.search(text):
             out["known_issue"] = name
             break
+    if not out["known_issue"] and SHORTAGE[0].search(text):
+        out["known_issue"] = SHORTAGE[1]
     try:
         placed = rubix_reasons.classify(text)
         out["side"] = placed.get("side", "")
@@ -265,19 +295,30 @@ def classify_refusal(message):
     return out
 
 
-def group_refusals(messages):
+def group_refusals(items, under_test=""):
     """Refusals grouped by what they say, commonest first. The count matters:
-    "16 of 120" is the finding, not the sixteen separate lines."""
+    "16 of 120" is the finding, not the sixteen separate lines.
+
+    `items` is [(message, the node the lab called)]."""
     groups = {}
-    for message in messages:
-        placed = classify_refusal(message)
+    for item in items:
+        message, called = item if isinstance(item, (tuple, list)) else (item, "")
+        placed = classify_refusal(message, called, under_test)
         key = (placed["known_issue"], placed["reached_rubix"],
-               placed["reason"][:120])
+               placed["at_node_under_test"], placed["reason"][:120])
         if key not in groups:
             placed["count"] = 0
             groups[key] = placed
         groups[key]["count"] += 1
     return sorted(groups.values(), key=lambda g: -g["count"])
+
+
+def unreached_at_node(groups):
+    """Refusals where the lab called the NODE UNDER TEST and got no answer -
+    the only kind a closed port can produce. Anything else came back from
+    Rubix, or was a call to a machine this rung did not touch."""
+    return sum(g["count"] for g in groups
+               if not g["reached_rubix"] and g["at_node_under_test"])
 
 
 # ---------------------------------------------------------------------------
@@ -697,17 +738,24 @@ def run_under_load(role, who, others, parcel, window, gap, roles_for, say=print)
         except Exception:
             pass
 
+    reasons = group_refusals([(s["why"], s["from"]) for s in refused],
+                             under_test["host"])
+
     record = {
         "window_s": window, "elapsed_s": round(time.time() - started),
         "at_once": len(pairs), "gap_s": gap,
         "continuous": {
             "attempted": len(sent), "accepted": len(accepted),
             "credited": credited, "refused": len(refused),
-            "never_reached_rubix": sum(
-                1 for s in refused if not classify_refusal(s["why"])["reached_rubix"]),
+            "never_reached_rubix": unreached_at_node(reasons),
+            "no_answer_elsewhere": sum(
+                g["count"] for g in reasons
+                if not g["reached_rubix"] and not g["at_node_under_test"]),
+            "shortages": sum(g["count"] for g in reasons
+                             if g["known_issue"].startswith("the payer")),
             "first_refusal_at_s": min((s["at_s"] for s in refused), default=None),
             "first_refusal_after_n": min((s["n"] for s in refused), default=None),
-            "reasons": group_refusals([s["why"] for s in refused]),
+            "reasons": reasons,
             "slowest_s": max((s["secs"] for s in sent), default=0),
         },
         "bulk": bulk,
@@ -742,8 +790,16 @@ def window_lines(record):
         out.append("the first refusal came after {}s and {} transfer(s) from that machine"
                    .format(cont["first_refusal_at_s"], cont["first_refusal_after_n"]))
         if cont["never_reached_rubix"]:
-            out.append("{} of them never reached Rubix at all - the only kind a closed "
-                       "port can cause".format(cont["never_reached_rubix"]))
+            out.append("{} of them were calls to the NODE UNDER TEST that went "
+                       "unanswered - the only kind a closed port can cause"
+                       .format(cont["never_reached_rubix"]))
+        if cont.get("no_answer_elsewhere"):
+            out.append("{} were calls to another machine that went unanswered - the "
+                       "lab's own path or a slow transfer, not these ports"
+                       .format(cont["no_answer_elsewhere"]))
+        if cont.get("shortages"):
+            out.append("{} were a token shortage at the payer or the quorum, not a "
+                       "refusal of the operation".format(cont["shortages"]))
         for group in cont["reasons"][:4]:
             out.append("  x{} {}{}".format(
                 group["count"],

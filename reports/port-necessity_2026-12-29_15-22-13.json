@@ -1,0 +1,1342 @@
+{
+  "controller": "192.168.1.120",
+  "load": {
+    "bulk_tokens": 1000,
+    "faucet_draw_projected": 3240,
+    "gap_s": 3.0,
+    "machines_at_once": 20,
+    "part_rbt": 0.1,
+    "parts_bank": "",
+    "window_s": 420
+  },
+  "machine": "192.168.1.107",
+  "node": "192.168.1.107:20000",
+  "participants": {
+    "quorum": "192.168.1.111:20000",
+    "receiver": "192.168.1.110:20000",
+    "sender": "192.168.1.108:20000",
+    "under_test": "192.168.1.107:20000"
+  },
+  "ports": {
+    "api": [
+      20000
+    ],
+    "db": [
+      5433
+    ],
+    "gateway": [
+      8081
+    ],
+    "ipfs": [
+      5002
+    ],
+    "listener": [
+      22010
+    ],
+    "receive": [
+      22000
+    ],
+    "send": [
+      21000
+    ],
+    "swarm": [
+      4002
+    ]
+  },
+  "rows": [
+    {
+      "at_once": 20,
+      "detail": "154 transfer(s) from 20 machine(s): 153 accepted, 153 credited, 1 refused; the first refusal came after 401.0s and 8 transfer(s) from that machine",
+      "expected": "works",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 153,
+          "attempted": 154,
+          "credited": 153,
+          "first_refusal_after_n": 8,
+          "first_refusal_at_s": 401.0,
+          "never_reached_rubix": 0,
+          "reasons": [
+            {
+              "code": "core/minterallowlist, core/consensus/checks.go",
+              "count": 1,
+              "explain": "the token's genesis was not minted by an allowed minter (or its genesis could not be fetched)",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: ValidateMinterAllowlist: minte",
+              "side": "quorum",
+              "stage": "5 - quorum validates the transaction"
+            }
+          ],
+          "refused": 1,
+          "slowest_s": 97.4
+        },
+        "delivery_after_reopen": {
+          "credited": 0,
+          "not_credited": [],
+          "read_after_reopen": 0
+        },
+        "elapsed_s": 471,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.111:20000",
+        "receiver": "192.168.1.107:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 15717,
+          "swarm 4002": 4
+        },
+        "192.168.1.110": {
+          "everything it sent": 16523,
+          "swarm 4002": 4
+        },
+        "192.168.1.111": {
+          "everything it sent": 14516,
+          "swarm 4002": 21
+        },
+        "192.168.1.112": {
+          "everything it sent": 13860,
+          "swarm 4002": 5
+        },
+        "192.168.1.113": {
+          "everything it sent": 15286,
+          "swarm 4002": 7
+        },
+        "192.168.1.116": {
+          "everything it sent": 12257,
+          "swarm 4002": 1
+        },
+        "192.168.1.118": {
+          "everything it sent": 12782,
+          "swarm 4002": 4
+        },
+        "192.168.1.119": {
+          "everything it sent": 12649,
+          "swarm 4002": 1
+        },
+        "192.168.1.121": {
+          "everything it sent": 12670,
+          "swarm 4002": 2
+        },
+        "192.168.1.124": {
+          "everything it sent": 12814,
+          "swarm 4002": 3
+        },
+        "192.168.1.125": {
+          "everything it sent": 13016,
+          "swarm 4002": 2
+        },
+        "192.168.1.126": {
+          "everything it sent": 12549,
+          "swarm 4002": 2
+        },
+        "192.168.1.128": {
+          "everything it sent": 12859,
+          "swarm 4002": 1
+        },
+        "192.168.1.129": {
+          "everything it sent": 12812,
+          "swarm 4002": 5
+        },
+        "192.168.1.130": {
+          "everything it sent": 13078,
+          "swarm 4002": 8
+        },
+        "192.168.1.131": {
+          "everything it sent": 13167,
+          "swarm 4002": 39
+        },
+        "192.168.1.132": {
+          "everything it sent": 12506,
+          "swarm 4002": 4
+        },
+        "192.168.1.134": {
+          "everything it sent": 13770,
+          "swarm 4002": 6
+        },
+        "192.168.1.137": {
+          "everything it sent": 13610,
+          "swarm 4002": 1
+        },
+        "192.168.1.139": {
+          "everything it sent": 13226,
+          "swarm 4002": 4
+        },
+        "192.168.1.140": {
+          "everything it sent": 14043,
+          "swarm 4002": 1
+        },
+        "192.168.1.141": {
+          "everything it sent": 13666,
+          "swarm 4002": 3
+        },
+        "192.168.1.144": {
+          "everything it sent": 13613,
+          "swarm 4002": 1
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 4027,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 53,
+            "rubix_replaced": false,
+            "tcp_peak": 2425
+          },
+          "192.168.1.111:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 5690,
+            "pids": [
+              "3440"
+            ],
+            "rss_peak_mb": 77,
+            "rubix_replaced": false,
+            "tcp_peak": 3229
+          }
+        },
+        "readings": 170
+      },
+      "profile": "api-shut",
+      "quorum": "192.168.1.111:20000",
+      "receiver": "192.168.1.107:20000",
+      "role": "receiver",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    },
+    {
+      "at_once": 20,
+      "detail": "177 transfer(s) from 20 machine(s): 161 accepted, 161 credited, 16 refused; the first refusal came after 0.0s and 1 transfer(s) from that machine",
+      "expected": "works",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 161,
+          "attempted": 177,
+          "credited": 161,
+          "first_refusal_after_n": 1,
+          "first_refusal_at_s": 0.0,
+          "never_reached_rubix": 0,
+          "reasons": [
+            {
+              "code": "core/consensus/consensus.go:31, core/quorum_initiator.go:146",
+              "count": 9,
+              "explain": "the quorum could not lock tokens for the pledge",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=500 body={\"status\":false,\"message\":\"requestPledgeTokenHandler : reqPledgeToken: failed to persist genesis transaction, err: PersistPreConsensus: failed to update token_deno",
+              "side": "quorum",
+              "stage": "4 - quorum pledges"
+            },
+            {
+              "code": "core/minterallowlist, core/consensus/checks.go",
+              "count": 7,
+              "explain": "the token's genesis was not minted by an allowed minter (or its genesis could not be fetched)",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: ValidateMinterAllowlist: minte",
+              "side": "quorum",
+              "stage": "5 - quorum validates the transaction"
+            }
+          ],
+          "refused": 16,
+          "slowest_s": 92.2
+        },
+        "delivery_after_reopen": {
+          "credited": 0,
+          "not_credited": [],
+          "read_after_reopen": 0
+        },
+        "elapsed_s": 507,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.107:20000",
+        "receiver": "192.168.1.110:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 17459,
+          "swarm 4002": 250
+        },
+        "192.168.1.110": {
+          "everything it sent": 17964
+        },
+        "192.168.1.111": {
+          "everything it sent": 15717,
+          "swarm 4002": 131
+        },
+        "192.168.1.112": {
+          "everything it sent": 15093,
+          "swarm 4002": 130
+        },
+        "192.168.1.113": {
+          "everything it sent": 16335
+        },
+        "192.168.1.116": {
+          "everything it sent": 13189
+        },
+        "192.168.1.118": {
+          "everything it sent": 13632,
+          "swarm 4002": 118
+        },
+        "192.168.1.119": {
+          "everything it sent": 13857,
+          "swarm 4002": 394
+        },
+        "192.168.1.121": {
+          "everything it sent": 14164,
+          "swarm 4002": 102
+        },
+        "192.168.1.124": {
+          "everything it sent": 14019,
+          "swarm 4002": 221
+        },
+        "192.168.1.125": {
+          "everything it sent": 14091
+        },
+        "192.168.1.126": {
+          "everything it sent": 13489,
+          "swarm 4002": 122
+        },
+        "192.168.1.128": {
+          "everything it sent": 13669
+        },
+        "192.168.1.129": {
+          "everything it sent": 13684
+        },
+        "192.168.1.130": {
+          "everything it sent": 13741
+        },
+        "192.168.1.131": {
+          "everything it sent": 13886,
+          "swarm 4002": 55
+        },
+        "192.168.1.132": {
+          "everything it sent": 13270
+        },
+        "192.168.1.134": {
+          "everything it sent": 15430,
+          "swarm 4002": 495
+        },
+        "192.168.1.137": {
+          "everything it sent": 15035,
+          "swarm 4002": 359
+        },
+        "192.168.1.139": {
+          "everything it sent": 14119
+        },
+        "192.168.1.140": {
+          "everything it sent": 14782
+        },
+        "192.168.1.141": {
+          "everything it sent": 14747
+        },
+        "192.168.1.144": {
+          "everything it sent": 14828,
+          "swarm 4002": 164
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 7881,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 88,
+            "rubix_replaced": false,
+            "tcp_peak": 5140
+          }
+        },
+        "readings": 96
+      },
+      "profile": "api-shut",
+      "quorum": "192.168.1.107:20000",
+      "receiver": "192.168.1.110:20000",
+      "role": "quorum",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    },
+    {
+      "at_once": 20,
+      "detail": "189 transfer(s) from 20 machine(s): 181 accepted, 0 credited, 8 refused; the first refusal came after 0.0s and 1 transfer(s) from that machine",
+      "expected": "works",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 181,
+          "attempted": 189,
+          "credited": 0,
+          "first_refusal_after_n": 1,
+          "first_refusal_at_s": 0.0,
+          "never_reached_rubix": 0,
+          "reasons": [
+            {
+              "code": "core/minterallowlist, core/consensus/checks.go",
+              "count": 8,
+              "explain": "the token's genesis was not minted by an allowed minter (or its genesis could not be fetched)",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: ValidateMinterAllowlist: minte",
+              "side": "quorum",
+              "stage": "5 - quorum validates the transaction"
+            }
+          ],
+          "refused": 8,
+          "slowest_s": 92.9
+        },
+        "delivery_after_reopen": {
+          "credited": 181,
+          "not_credited": [],
+          "read_after_reopen": 181
+        },
+        "elapsed_s": 431,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.111:20000",
+        "receiver": "192.168.1.107:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 14423,
+          "swarm 4002": 3
+        },
+        "192.168.1.110": {
+          "everything it sent": 14908,
+          "swarm 4002": 2
+        },
+        "192.168.1.111": {
+          "everything it sent": 13239,
+          "swarm 4002": 2
+        },
+        "192.168.1.112": {
+          "everything it sent": 12582
+        },
+        "192.168.1.113": {
+          "everything it sent": 13769
+        },
+        "192.168.1.116": {
+          "everything it sent": 10950
+        },
+        "192.168.1.118": {
+          "everything it sent": 11542
+        },
+        "192.168.1.119": {
+          "everything it sent": 11496,
+          "swarm 4002": 4
+        },
+        "192.168.1.121": {
+          "everything it sent": 11690,
+          "swarm 4002": 3
+        },
+        "192.168.1.124": {
+          "everything it sent": 11630
+        },
+        "192.168.1.125": {
+          "everything it sent": 11831,
+          "swarm 4002": 1
+        },
+        "192.168.1.126": {
+          "everything it sent": 11223,
+          "swarm 4002": 1
+        },
+        "192.168.1.128": {
+          "everything it sent": 11286,
+          "swarm 4002": 2
+        },
+        "192.168.1.129": {
+          "everything it sent": 11764
+        },
+        "192.168.1.130": {
+          "everything it sent": 11399
+        },
+        "192.168.1.131": {
+          "everything it sent": 11472
+        },
+        "192.168.1.132": {
+          "everything it sent": 10876
+        },
+        "192.168.1.134": {
+          "everything it sent": 12371,
+          "swarm 4002": 1
+        },
+        "192.168.1.137": {
+          "everything it sent": 12275,
+          "swarm 4002": 2
+        },
+        "192.168.1.139": {
+          "everything it sent": 11900,
+          "swarm 4002": 1
+        },
+        "192.168.1.140": {
+          "everything it sent": 12344
+        },
+        "192.168.1.141": {
+          "everything it sent": 12231
+        },
+        "192.168.1.144": {
+          "everything it sent": 12109,
+          "swarm 4002": 1
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 4088,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 78,
+            "rubix_replaced": false,
+            "tcp_peak": 2386
+          },
+          "192.168.1.111:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 7610,
+            "pids": [
+              "3440"
+            ],
+            "rss_peak_mb": 86,
+            "rubix_replaced": false,
+            "tcp_peak": 4143
+          }
+        },
+        "readings": 154
+      },
+      "profile": "swarm-only",
+      "quorum": "192.168.1.111:20000",
+      "receiver": "192.168.1.107:20000",
+      "role": "receiver",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    },
+    {
+      "at_once": 20,
+      "detail": "244 transfer(s) from 20 machine(s): 233 accepted, 233 credited, 11 refused; the first refusal came after 0.0s and 1 transfer(s) from that machine",
+      "expected": "works",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 233,
+          "attempted": 244,
+          "credited": 233,
+          "first_refusal_after_n": 1,
+          "first_refusal_at_s": 0.0,
+          "never_reached_rubix": 0,
+          "reasons": [
+            {
+              "code": "core/minterallowlist, core/consensus/checks.go",
+              "count": 11,
+              "explain": "the token's genesis was not minted by an allowed minter (or its genesis could not be fetched)",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: ValidateMinterAllowlist: minte",
+              "side": "quorum",
+              "stage": "5 - quorum validates the transaction"
+            }
+          ],
+          "refused": 11,
+          "slowest_s": 52.1
+        },
+        "delivery_after_reopen": {
+          "credited": 0,
+          "not_credited": [],
+          "read_after_reopen": 0
+        },
+        "elapsed_s": 443,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.107:20000",
+        "receiver": "192.168.1.110:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 15093
+        },
+        "192.168.1.110": {
+          "everything it sent": 16006,
+          "swarm 4002": 230
+        },
+        "192.168.1.111": {
+          "everything it sent": 13687
+        },
+        "192.168.1.112": {
+          "everything it sent": 13258
+        },
+        "192.168.1.113": {
+          "everything it sent": 14599
+        },
+        "192.168.1.116": {
+          "everything it sent": 11809,
+          "swarm 4002": 133
+        },
+        "192.168.1.118": {
+          "everything it sent": 12153
+        },
+        "192.168.1.119": {
+          "everything it sent": 11920
+        },
+        "192.168.1.121": {
+          "everything it sent": 12271
+        },
+        "192.168.1.124": {
+          "everything it sent": 12124
+        },
+        "192.168.1.125": {
+          "everything it sent": 12474
+        },
+        "192.168.1.126": {
+          "everything it sent": 11823
+        },
+        "192.168.1.128": {
+          "everything it sent": 11955
+        },
+        "192.168.1.129": {
+          "everything it sent": 11888
+        },
+        "192.168.1.130": {
+          "everything it sent": 11910
+        },
+        "192.168.1.131": {
+          "everything it sent": 12008
+        },
+        "192.168.1.132": {
+          "everything it sent": 11346
+        },
+        "192.168.1.134": {
+          "everything it sent": 12997
+        },
+        "192.168.1.137": {
+          "everything it sent": 12887,
+          "swarm 4002": 86
+        },
+        "192.168.1.139": {
+          "everything it sent": 12595
+        },
+        "192.168.1.140": {
+          "everything it sent": 13037
+        },
+        "192.168.1.141": {
+          "everything it sent": 12973
+        },
+        "192.168.1.144": {
+          "everything it sent": 12946,
+          "swarm 4002": 97
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 7605,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 78,
+            "rubix_replaced": false,
+            "tcp_peak": 4317
+          }
+        },
+        "readings": 84
+      },
+      "profile": "swarm-only",
+      "quorum": "192.168.1.107:20000",
+      "receiver": "192.168.1.110:20000",
+      "role": "quorum",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    },
+    {
+      "at_once": 20,
+      "detail": "226 transfer(s) from 20 machine(s): 179 accepted, 0 credited, 47 refused; the first refusal came after 32.1s and 2 transfer(s) from that machine",
+      "expected": "works",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 179,
+          "attempted": 226,
+          "credited": 0,
+          "first_refusal_after_n": 2,
+          "first_refusal_at_s": 32.1,
+          "never_reached_rubix": 40,
+          "reasons": [
+            {
+              "code": "-",
+              "count": 40,
+              "explain": "the sender's node did not answer the lab's API call (no reason from Rubix)",
+              "known_issue": "",
+              "reached_rubix": false,
+              "reason": "signature step failed: timeout",
+              "side": "lab -> sender",
+              "stage": "0 - the lab calls the sender's API"
+            },
+            {
+              "code": "core/minterallowlist, core/consensus/checks.go",
+              "count": 7,
+              "explain": "the token's genesis was not minted by an allowed minter (or its genesis could not be fetched)",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: ValidateMinterAllowlist: minte",
+              "side": "quorum",
+              "stage": "5 - quorum validates the transaction"
+            }
+          ],
+          "refused": 47,
+          "slowest_s": 61.4
+        },
+        "delivery_after_reopen": {
+          "credited": 179,
+          "not_credited": [],
+          "read_after_reopen": 179
+        },
+        "elapsed_s": 483,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.111:20000",
+        "receiver": "192.168.1.107:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 16168
+        },
+        "192.168.1.110": {
+          "everything it sent": 16858
+        },
+        "192.168.1.111": {
+          "everything it sent": 14772
+        },
+        "192.168.1.112": {
+          "everything it sent": 14092
+        },
+        "192.168.1.113": {
+          "everything it sent": 15571
+        },
+        "192.168.1.116": {
+          "everything it sent": 12347
+        },
+        "192.168.1.118": {
+          "everything it sent": 13010
+        },
+        "192.168.1.119": {
+          "everything it sent": 12875
+        },
+        "192.168.1.121": {
+          "everything it sent": 13032
+        },
+        "192.168.1.124": {
+          "everything it sent": 12990
+        },
+        "192.168.1.125": {
+          "everything it sent": 13200
+        },
+        "192.168.1.126": {
+          "everything it sent": 12519
+        },
+        "192.168.1.128": {
+          "everything it sent": 12821
+        },
+        "192.168.1.129": {
+          "everything it sent": 12929
+        },
+        "192.168.1.130": {
+          "everything it sent": 13161
+        },
+        "192.168.1.131": {
+          "everything it sent": 12970
+        },
+        "192.168.1.132": {
+          "everything it sent": 12400
+        },
+        "192.168.1.134": {
+          "everything it sent": 13819
+        },
+        "192.168.1.137": {
+          "everything it sent": 13603
+        },
+        "192.168.1.139": {
+          "everything it sent": 13349
+        },
+        "192.168.1.140": {
+          "everything it sent": 14010
+        },
+        "192.168.1.141": {
+          "everything it sent": 13764
+        },
+        "192.168.1.144": {
+          "everything it sent": 13734
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 7025,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 81,
+            "rubix_replaced": false,
+            "tcp_peak": 3234
+          },
+          "192.168.1.111:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 6685,
+            "pids": [
+              "3440"
+            ],
+            "rss_peak_mb": 83,
+            "rubix_replaced": false,
+            "tcp_peak": 4103
+          }
+        },
+        "readings": 174
+      },
+      "profile": "swarm-peers",
+      "quorum": "192.168.1.111:20000",
+      "receiver": "192.168.1.107:20000",
+      "role": "receiver",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    },
+    {
+      "at_once": 20,
+      "detail": "1934 transfer(s) from 20 machine(s): 66 accepted, 66 credited, 1868 refused; the first refusal came after 0.0s and 1 transfer(s) from that machine",
+      "expected": "works",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 66,
+          "attempted": 1934,
+          "credited": 66,
+          "first_refusal_after_n": 1,
+          "first_refusal_at_s": 0.0,
+          "never_reached_rubix": 0,
+          "reasons": [
+            {
+              "code": "core/consensus/consensus.go:31, core/quorum_initiator.go:146",
+              "count": 1844,
+              "explain": "the quorum could not lock tokens for the pledge",
+              "known_issue": "",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=500 body={\"status\":false,\"message\":\"requestPledgeTokenHandler : ReqPledgeToken: failed to lock tokens for split: lockSelectedTokens: no tokens provided\",\"result\":null}",
+              "side": "quorum",
+              "stage": "4 - quorum pledges"
+            },
+            {
+              "code": "core/transaction_builder.go",
+              "count": 15,
+              "explain": "the sender could not pick or lock the tokens for this transaction",
+              "known_issue": "",
+              "reached_rubix": true,
+              "reason": "BuildTransactionInfoFromRequest: lock RBT tokens for split: lockSelectedTokens: no tokens provided",
+              "side": "sender",
+              "stage": "2 - sender picks its tokens"
+            },
+            {
+              "code": "core/consensus/consensus.go:31, core/quorum_initiator.go:146",
+              "count": 7,
+              "explain": "the quorum could not lock tokens for the pledge",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=500 body={\"status\":false,\"message\":\"requestPledgeTokenHandler : reqPledgeToken: failed to persist genesis transaction, err: PersistPreConsensus: failed to update token_deno",
+              "side": "quorum",
+              "stage": "4 - quorum pledges"
+            },
+            {
+              "code": "core/minterallowlist, core/consensus/checks.go",
+              "count": 2,
+              "explain": "the token's genesis was not minted by an allowed minter (or its genesis could not be fetched)",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: ValidateMinterAllowlist: minte",
+              "side": "quorum",
+              "stage": "5 - quorum validates the transaction"
+            }
+          ],
+          "refused": 1868,
+          "slowest_s": 48.7
+        },
+        "delivery_after_reopen": {
+          "credited": 0,
+          "not_credited": [],
+          "read_after_reopen": 0
+        },
+        "elapsed_s": 423,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.107:20000",
+        "receiver": "192.168.1.110:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 17281
+        },
+        "192.168.1.110": {
+          "everything it sent": 15243
+        },
+        "192.168.1.111": {
+          "everything it sent": 15338
+        },
+        "192.168.1.112": {
+          "everything it sent": 17182
+        },
+        "192.168.1.113": {
+          "everything it sent": 19489
+        },
+        "192.168.1.116": {
+          "everything it sent": 13620
+        },
+        "192.168.1.118": {
+          "everything it sent": 15499
+        },
+        "192.168.1.119": {
+          "everything it sent": 13836
+        },
+        "192.168.1.121": {
+          "everything it sent": 17358
+        },
+        "192.168.1.124": {
+          "everything it sent": 18680
+        },
+        "192.168.1.125": {
+          "everything it sent": 13367
+        },
+        "192.168.1.126": {
+          "everything it sent": 12338
+        },
+        "192.168.1.128": {
+          "everything it sent": 13024
+        },
+        "192.168.1.129": {
+          "everything it sent": 14513
+        },
+        "192.168.1.130": {
+          "everything it sent": 16454
+        },
+        "192.168.1.131": {
+          "everything it sent": 17576
+        },
+        "192.168.1.132": {
+          "everything it sent": 16693
+        },
+        "192.168.1.134": {
+          "everything it sent": 14349
+        },
+        "192.168.1.137": {
+          "everything it sent": 13464
+        },
+        "192.168.1.139": {
+          "everything it sent": 16197
+        },
+        "192.168.1.140": {
+          "everything it sent": 14035
+        },
+        "192.168.1.141": {
+          "everything it sent": 14434
+        },
+        "192.168.1.144": {
+          "everything it sent": 16506
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 8030,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 76,
+            "rubix_replaced": false,
+            "tcp_peak": 4214
+          }
+        },
+        "readings": 81
+      },
+      "profile": "swarm-peers",
+      "quorum": "192.168.1.107:20000",
+      "receiver": "192.168.1.110:20000",
+      "role": "quorum",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    },
+    {
+      "at_once": 20,
+      "detail": "407 transfer(s) from 20 machine(s): 15 accepted, 0 credited, 392 refused; the first refusal came after 0.0s and 1 transfer(s) from that machine",
+      "expected": "fails",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 15,
+          "attempted": 407,
+          "credited": 0,
+          "first_refusal_after_n": 1,
+          "first_refusal_at_s": 0.0,
+          "never_reached_rubix": 125,
+          "reasons": [
+            {
+              "code": "core/transaction_builder.go",
+              "count": 140,
+              "explain": "the sender could not pick or lock the tokens for this transaction",
+              "known_issue": "",
+              "reached_rubix": true,
+              "reason": "BuildTransactionInfoFromRequest: lock RBT tokens for split: lockSelectedTokens: no tokens provided",
+              "side": "sender",
+              "stage": "2 - sender picks its tokens"
+            },
+            {
+              "code": "core/minterallowlist, core/consensus/checks.go",
+              "count": 125,
+              "explain": "the token's genesis was not minted by an allowed minter (or its genesis could not be fetched)",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: ValidateMinterAllowlist: minte",
+              "side": "quorum",
+              "stage": "5 - quorum validates the transaction"
+            },
+            {
+              "code": "-",
+              "count": 125,
+              "explain": "the sender's node did not answer the lab's API call (no reason from Rubix)",
+              "known_issue": "",
+              "reached_rubix": false,
+              "reason": "signature step failed: timeout",
+              "side": "lab -> sender",
+              "stage": "0 - the lab calls the sender's API"
+            },
+            {
+              "code": "core/consensus/consensus.go:31, core/quorum_initiator.go:146",
+              "count": 2,
+              "explain": "the quorum could not lock tokens for the pledge",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=500 body={\"status\":false,\"message\":\"requestPledgeTokenHandler : reqPledgeToken: failed to persist genesis transaction, err: PersistPreConsensus: failed to update token_deno",
+              "side": "quorum",
+              "stage": "4 - quorum pledges"
+            }
+          ],
+          "refused": 392,
+          "slowest_s": 60.4
+        },
+        "delivery_after_reopen": {
+          "credited": 15,
+          "not_credited": [],
+          "read_after_reopen": 15
+        },
+        "elapsed_s": 463,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.111:20000",
+        "receiver": "192.168.1.107:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 15573
+        },
+        "192.168.1.110": {
+          "everything it sent": 16025
+        },
+        "192.168.1.111": {
+          "everything it sent": 14361
+        },
+        "192.168.1.112": {
+          "everything it sent": 13701
+        },
+        "192.168.1.113": {
+          "everything it sent": 15154
+        },
+        "192.168.1.116": {
+          "everything it sent": 11823
+        },
+        "192.168.1.118": {
+          "everything it sent": 12456
+        },
+        "192.168.1.119": {
+          "everything it sent": 12531
+        },
+        "192.168.1.121": {
+          "everything it sent": 12682
+        },
+        "192.168.1.124": {
+          "everything it sent": 12630
+        },
+        "192.168.1.125": {
+          "everything it sent": 12911
+        },
+        "192.168.1.126": {
+          "everything it sent": 12220
+        },
+        "192.168.1.128": {
+          "everything it sent": 12519
+        },
+        "192.168.1.129": {
+          "everything it sent": 12564
+        },
+        "192.168.1.130": {
+          "everything it sent": 12561
+        },
+        "192.168.1.131": {
+          "everything it sent": 12502
+        },
+        "192.168.1.132": {
+          "everything it sent": 11987
+        },
+        "192.168.1.134": {
+          "everything it sent": 13725
+        },
+        "192.168.1.137": {
+          "everything it sent": 12947
+        },
+        "192.168.1.139": {
+          "everything it sent": 13134
+        },
+        "192.168.1.140": {
+          "everything it sent": 13436
+        },
+        "192.168.1.141": {
+          "everything it sent": 13329
+        },
+        "192.168.1.144": {
+          "everything it sent": 13329
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 4819,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 71,
+            "rubix_replaced": false,
+            "tcp_peak": 2310
+          },
+          "192.168.1.111:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 5692,
+            "pids": [
+              "3440"
+            ],
+            "rss_peak_mb": 81,
+            "rubix_replaced": false,
+            "tcp_peak": 3430
+          }
+        },
+        "readings": 166
+      },
+      "profile": "all-shut",
+      "quorum": "192.168.1.111:20000",
+      "receiver": "192.168.1.107:20000",
+      "role": "receiver",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    },
+    {
+      "at_once": 20,
+      "detail": "2638 transfer(s) from 20 machine(s): 9 accepted, 9 credited, 2629 refused; the first refusal came after 0.0s and 1 transfer(s) from that machine",
+      "expected": "fails",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 9,
+          "attempted": 2638,
+          "credited": 9,
+          "first_refusal_after_n": 1,
+          "first_refusal_at_s": 0.0,
+          "never_reached_rubix": 0,
+          "reasons": [
+            {
+              "code": "core/consensus/consensus.go:31, core/quorum_initiator.go:146",
+              "count": 2489,
+              "explain": "the quorum could not lock tokens for the pledge",
+              "known_issue": "",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=500 body={\"status\":false,\"message\":\"requestPledgeTokenHandler : ReqPledgeToken: failed to lock tokens for split: lockSelectedTokens: no tokens provided\",\"result\":null}",
+              "side": "quorum",
+              "stage": "4 - quorum pledges"
+            },
+            {
+              "code": "core/transaction_builder.go",
+              "count": 140,
+              "explain": "the sender could not pick or lock the tokens for this transaction",
+              "known_issue": "",
+              "reached_rubix": true,
+              "reason": "BuildTransactionInfoFromRequest: lock RBT tokens for split: lockSelectedTokens: no tokens provided",
+              "side": "sender",
+              "stage": "2 - sender picks its tokens"
+            }
+          ],
+          "refused": 2629,
+          "slowest_s": 30.7
+        },
+        "delivery_after_reopen": {
+          "credited": 0,
+          "not_credited": [],
+          "read_after_reopen": 0
+        },
+        "elapsed_s": 444,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.107:20000",
+        "receiver": "192.168.1.110:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 15053
+        },
+        "192.168.1.110": {
+          "everything it sent": 15819
+        },
+        "192.168.1.111": {
+          "everything it sent": 13508
+        },
+        "192.168.1.112": {
+          "everything it sent": 13257
+        },
+        "192.168.1.113": {
+          "everything it sent": 14109
+        },
+        "192.168.1.116": {
+          "everything it sent": 11697
+        },
+        "192.168.1.118": {
+          "everything it sent": 11838
+        },
+        "192.168.1.119": {
+          "everything it sent": 11814
+        },
+        "192.168.1.121": {
+          "everything it sent": 12107
+        },
+        "192.168.1.124": {
+          "everything it sent": 11731
+        },
+        "192.168.1.125": {
+          "everything it sent": 12222
+        },
+        "192.168.1.126": {
+          "everything it sent": 11489
+        },
+        "192.168.1.128": {
+          "everything it sent": 11571
+        },
+        "192.168.1.129": {
+          "everything it sent": 11948
+        },
+        "192.168.1.130": {
+          "everything it sent": 12030
+        },
+        "192.168.1.131": {
+          "everything it sent": 12152
+        },
+        "192.168.1.132": {
+          "everything it sent": 11608
+        },
+        "192.168.1.134": {
+          "everything it sent": 12910
+        },
+        "192.168.1.137": {
+          "everything it sent": 12625
+        },
+        "192.168.1.139": {
+          "everything it sent": 12375
+        },
+        "192.168.1.140": {
+          "everything it sent": 12699
+        },
+        "192.168.1.141": {
+          "everything it sent": 12794
+        },
+        "192.168.1.144": {
+          "everything it sent": 12980
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 7007,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 70,
+            "rubix_replaced": false,
+            "tcp_peak": 4015
+          }
+        },
+        "readings": 85
+      },
+      "profile": "all-shut",
+      "quorum": "192.168.1.107:20000",
+      "receiver": "192.168.1.110:20000",
+      "role": "quorum",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    }
+  ],
+  "tightest_that_worked": {}
+}
