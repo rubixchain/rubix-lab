@@ -214,6 +214,52 @@ recorded.
   a node needs in order to **join**, as against to keep working. The summary
   lists it as "ports a peer tried to OPEN a connection to".
 
+## The fullnodes (`--fullnodes`)
+
+Every reading above came from a pool node. A fullnode is a different thing: it
+holds no DID, signs nothing and is never called by a client. It subscribes to
+every published transaction (`core/core.go:259`, `SubscribeTxnSetup`) and
+answers DID→peer lookups. So it has **one job, not three roles**, and the only
+question is whether it still did that job with its ports closed.
+
+There are four of them, which allows a better design than closing one at a
+time: **each fullnode takes a different port state during the same window of
+fleet traffic.** Four readings from one stream, directly comparable, instead of
+four windows that each saw different traffic. The states are `open`,
+`api-shut`, `swarm-only` and `all-shut`, and `--rotations 4` puts every
+fullnode in every state, so a fullnode that is simply slower than its fellows
+cannot be mistaken for a rung's doing.
+
+One fullnode is always left **open**, as the control and for a second reason
+that is easy to miss: **the four fullnodes are the fleet's bootstrap list**
+(`systems/bootstrap-nodes.txt`, written into every node's `config.toml`), so a
+node restarting mid-window must still find a peer. The script warns if a
+rotation would leave none open.
+
+The load is the pool paying a pool node, exactly as the receiver rung at scale.
+No fullnode takes part, because a fullnode never does.
+
+**The judge** is each fullnode's own `fullnode_transactions` and
+`fullnode_invalid_transactions`, asked for the transaction IDs that window
+produced — the same query the runner's pacing uses. Rejected counts as
+recorded: the fullnode saw it and ruled on it. Read after the ports reopen,
+since a tight rung closes its database too, and polled rather than read once: a
+fullnode validates with about NumCPU/2 workers and retries three times ~6 s
+apart, so it is normally some way behind even wide open. **Being behind is a
+reading, not a failure** — the question is whether a rung made it worse than
+the open one in the same rotation.
+
+**Nothing restarts a fullnode and nothing writes to its database.** A fullnode
+carries the whole chain's history, is slow to come back, and Rubix's shutdown
+path can kill the machine's other IPFS daemons (`core/shutdown_manager.go`).
+
+```
+python3 port_necessity.py --apply --fullnodes --scale 22 --rotations 4 \
+        --sudo-pass-file ~/.rubix-lab-sudo
+```
+
+Writes `reports/json/port-necessity-fullnodes_<time>.json`.
+
 ## How it works
 
 Everything above moved **1 RBT: one whole token**, once, or once from each of

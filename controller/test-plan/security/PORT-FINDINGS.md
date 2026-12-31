@@ -9,7 +9,7 @@ Build under test: `vaishnav/custom-testnet-Nov-30`, commit `c7a9bd05`
 
 Fleet: 192.168.1.0/24, one private LAN. Nine Rubix nodes per machine, Postgres
 in Docker, bare-metal node process. No internet exposure was tested — see
-section 8.
+section 9.
 
 ---
 
@@ -188,7 +188,7 @@ continuous small transfers only.**
 **Therefore: the measured answer applies to a node that is already connected.**
 A node that has just started, or whose conntrack table has been flushed, or
 whose peers have all restarted, must make connections again. Who dials whom in
-that situation is **NOT MEASURED** (section 7).
+that situation is **NOT MEASURED** (section 8).
 
 **CODE** — dropping `ESTABLISHED,RELATED` to force the question does not work
 and should not be attempted: a node's outbound connections use kernel-shared
@@ -206,7 +206,7 @@ formulas in section 1.
 | Port | Sender | Receiver | Quorum | Reason |
 |---|---|---|---|---|
 | `api` | **from its client only** | drop | drop | A sender is called by a client; a receiver and a quorum are never called by one. MEASURED: zero inbound packets in the receiver and quorum roles |
-| `swarm` | allow from peers | allow from peers | allow from peers | The only port that carries inbound traffic. Whether a dial-in is *required* is NOT MEASURED — keep it open until section 7 is answered |
+| `swarm` | allow from peers | allow from peers | allow from peers | The only port that carries inbound traffic. Whether a dial-in is *required* is NOT MEASURED — keep it open until section 8 is answered |
 | `db` | drop | drop | drop | Rubix reaches Postgres over loopback/Docker. MEASURED: zero inbound. **Must be dropped in `DOCKER-USER`, dport 5432** |
 | `ipfs` | drop | drop | drop | MEASURED: zero inbound. An open IPFS API is a full repo-control surface |
 | `gateway` | drop | drop | drop | MEASURED: zero inbound |
@@ -214,6 +214,9 @@ formulas in section 1.
 | `receive` | drop | drop | drop | MEASURED: zero inbound |
 | `listener` | drop | drop | drop | CODE: bound to 127.0.0.1, unreachable from the network in any case |
 | 22 | admin hosts only | admin hosts only | admin hosts only | Operations, not Rubix |
+
+**This table is for a POOL node.** A fullnode, the faucet and the faucet quorum
+have never been measured - see section 7 before applying anything to those.
 
 Required in every case, or the node stops working:
 
@@ -226,7 +229,20 @@ A node is usually more than one role at once; take the union.
 
 ---
 
-## 7. Open questions, in priority order
+## 7. Roles not yet measured
+
+**Everything in sections 3 and 4 came from a pool node.** Three roles on this
+fleet have never been measured and must not inherit those findings:
+
+| Role | Why it may differ | Status |
+|---|---|---|
+| **fullnode** (.101–.104) | Holds no DID, signs nothing, is never called by a client. It subscribes to every published transaction (`core/core.go:259`) and answers DID→peer lookups for the whole fleet — so other nodes ask *it* for things, where a pool node only needs its own transfer partners. Its inbound need is plausibly greater, not smaller. **Also: these four are the bootstrap list** (`systems/bootstrap-nodes.txt`), so closing their swarm ports has fleet-wide reach | Test built (`--fullnodes`), **not yet run** |
+| **faucet** (.105) and **faucet quorum** (.106) | Every RBT in the fleet comes from them; the quorum signs every funding transfer | **Never measured** |
+
+Until the fullnode watch has run, **treat a fullnode's swarm port as required**
+and close only the ports that read zero everywhere.
+
+## 8. Open questions, in priority order
 
 1. **What does a node need inbound in order to JOIN?** Unanswered. The ladder
    cannot see it, because the `ESTABLISHED,RELATED` rule protects every
@@ -249,7 +265,7 @@ A node is usually more than one role at once; take the union.
 
 ---
 
-## 8. Internet exposure
+## 9. Internet exposure
 
 **Out of scope, and nothing about it has been measured.** All testing stays
 inside the lab LAN; no office system, router or public address receives a
@@ -275,7 +291,7 @@ Three facts an agent should carry into any VM firewall decision:
 
 ---
 
-## 9. Evidence index
+## 10. Evidence index
 
 | File | What it holds |
 |---|---|

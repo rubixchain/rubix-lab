@@ -129,7 +129,23 @@ port problem. See load_ops.py.
             --profiles api-shut,swarm-only,swarm-peers,all-shut \
             --roles receiver,quorum --sudo-pass-file ~/.rubix-lab-sudo
 
-The reading goes to reports/json/port-necessity_<time>.json.
+THE FULLNODES (--fullnodes). A fullnode holds no DID and signs nothing: it
+subscribes to every published transaction and answers DID -> peer lookups, so
+it has ONE job, not three roles, and the question is only whether it still did
+that job with its ports closed. There are four of them, so rather than closing
+one at a time, each takes a DIFFERENT port state during the SAME window of
+fleet traffic - four readings from one stream, directly comparable, with one
+left wide open as the control. It must stay open for a second reason: the four
+fullnodes ARE the bootstrap list, so a node restarting mid-window must still
+find a peer. Judged on rows in each fullnode's own fullnode_transactions for
+the transactions that window made. Nothing restarts a fullnode and nothing
+writes to its database.
+
+    python3 port_necessity.py --apply --fullnodes --scale 22 --rotations 4 \
+            --sudo-pass-file ~/.rubix-lab-sudo
+
+The reading goes to reports/json/port-necessity_<time>.json, or
+port-necessity-fullnodes_<time>.json for the fullnode watch.
 """
 
 import argparse
@@ -209,6 +225,18 @@ PROFILES = [
 ]
 
 ROLES = ("sender", "receiver", "quorum")
+
+# The fullnode watch. A fullnode holds no DID and signs nothing: it subscribes
+# to every published transaction and answers DID -> peer lookups, so it has one
+# job, not three roles. There are four of them, so instead of closing one at a
+# time each takes a DIFFERENT port state during the SAME window of fleet
+# traffic: four readings from one stream, directly comparable, with one
+# fullnode left wide open as the control.
+#
+# One must stay open for another reason too: the four fullnodes ARE the
+# bootstrap list (`systems/bootstrap-nodes.txt`, written into every node's
+# config.toml), so a node restarting mid-window must still find a peer.
+FULLNODE_PROFILES = ("open", "api-shut", "swarm-only", "all-shut")
 
 
 # ---------------------------------------------------------------------------
@@ -1127,6 +1155,206 @@ def summarise_load(rows, parcel_setup=None):
     return {}
 
 
+def watch_fullnodes(watchers, profiles, rotations, who, others, parcel,
+                    args, password, say=print):
+    """Put every fullnode under a DIFFERENT port state and run one window of
+    fleet traffic past all of them at once.
+
+    `watchers` is [{"node", "machine", "ports", "container", "controller"}] -
+    one per fullnode, each with its own snapshot. The load is pool machines
+    paying a pool node, exactly as the receiver rung at scale: no fullnode is a
+    participant, because a fullnode never is. What is measured is whether each
+    still recorded what the fleet published.
+
+    Nothing restarts a fullnode and nothing writes to its database. A fullnode
+    carries the whole chain's history, is slow to come back, and Rubix's
+    shutdown path can kill the machine's other IPFS daemons
+    (`core/shutdown_manager.go`) - so a cold start is not something to do to
+    one in passing."""
+    rows = []
+    try:
+        for watcher in watchers:
+            watcher["machine"].snapshot()
+
+        for rotation in range(1, rotations + 1):
+            # Rotate which fullnode holds which state, so a fullnode that is
+            # simply slower than its fellows cannot be mistaken for a rung's
+            # doing. With four of each, four rotations put every fullnode in
+            # every state.
+            assignment = []
+            for position, watcher in enumerate(watchers):
+                profile = profiles[(position + rotation - 1) % len(profiles)]
+                assignment.append((watcher, profile))
+
+            say("\n-- rotation {} of {}".format(rotation, rotations))
+            for watcher, profile in assignment:
+                say("   {:<22} {:<12} {}".format(
+                    watcher["node"]["host"], profile[0], profile[1]))
+            if not any(p[0] == "open" for _w, p in assignment):
+                say("   WARNING: no fullnode is left open in this rotation. The four "
+                    "fullnodes are")
+                say("            the fleet's bootstrap list, so a node restarting now "
+                    "would find none.")
+
+            # The quorum signing for the whole fleet, and every payer, funded
+            # with the firewall still open - the lab's plumbing, never measured.
+            per_machine = max(1, int(args.window / max(args.gap, 0.5)))
+            ok, detail = prepare(who, "receiver", args.apply, others,
+                                 round(per_machine / 4.0 + 10, 3),
+                                 float(args.quorum_tokens),
+                                 [parcel["holder"]] if parcel else ())
+            if not ok:
+                rows.append({"rotation": rotation, "published": 0,
+                             "fullnodes": [{"host": w["node"]["host"],
+                                            "profile": p[0], "recorded": None,
+                                            "note": "the load could not be set up: "
+                                                    + detail}
+                                           for w, p in assignment]})
+                say("   NOT RUN - {}".format(detail))
+                continue
+
+            use_parcel = None
+            if parcel:
+                okp, note = load_ops.ensure_parcel("receiver", who, parcel, 0)
+                say("   parcel: {}".format(note))
+                use_parcel = parcel if okp else None
+
+            applied = []
+            for watcher, profile in assignment:
+                try:
+                    apply_profile(watcher["machine"], profile, watcher["ports"],
+                                  watcher["controller"], watcher["container"],
+                                  watcher["peers"], watcher["peers"])
+                    applied.append((watcher, profile))
+                except Exception as exc:
+                    say("   could not close ports on {}: {}".format(
+                        watcher["node"]["host"], str(exc)[:160]))
+                    open_up(watcher["machine"])
+
+            samplers = []
+            for watcher, _profile in applied:
+                sampler = load_ops.Sampler(
+                    [(watcher["machine"], watcher["node"]["slot"],
+                      watcher["node"]["host"])])
+                sampler.start()
+                samplers.append((watcher, sampler))
+            began = time.time()
+            try:
+                record, waiting = load_ops.run_under_load(
+                    "receiver", who, others, use_parcel, args.window, args.gap,
+                    roles_for, say=say, collect_tx=True)
+            finally:
+                pressure = {}
+                for watcher, sampler in samplers:
+                    pressure[watcher["node"]["host"]] = sampler.stop()
+
+            # Read the counters BEFORE reopening: open_up puts the snapshot
+            # back and the counting chain goes with it.
+            paths = {}
+            for watcher, _profile in applied:
+                paths[watcher["node"]["host"]] = read_paths(
+                    watcher["machine"], watcher["peers"], watcher["ports"],
+                    watcher["controller"])
+            for watcher, _profile in applied:
+                open_up(watcher["machine"])
+
+            tx_ids = (record["continuous"].pop("tx_ids", None) or [])
+            later = load_ops.settle_pending(waiting)
+            record["delivery_after_reopen"] = later
+            published = len(tx_ids)
+            say("   the window published {} transfer(s); asking each fullnode "
+                "what it recorded".format(published))
+
+            seen_rows = []
+            for watcher, profile in assignment:
+                host = watcher["node"]["host"]
+                entry = {"host": host, "profile": profile[0],
+                         "closed_to_everyone": list(profile[2]),
+                         "closed_to_the_network": list(profile[3]),
+                         "open_to_peers_only": list(profile[4])}
+                if not any(w is watcher for w, _p in applied):
+                    entry["recorded"] = None
+                    entry["note"] = "its ports were never closed - see above"
+                    seen_rows.append(entry)
+                    continue
+                try:
+                    first, final, waited = load_ops.fullnode_catch_up(
+                        host, tx_ids, wait=args.fullnode_wait, say=say)
+                    entry["recorded_at_first_read"] = None if first < 0 else first
+                    entry["recorded"] = final
+                    entry["caught_up_after_s"] = waited
+                    entry["missed"] = published - final
+                except Exception as exc:
+                    entry["recorded"] = None
+                    entry["note"] = "its database could not be read: {}".format(
+                        str(exc)[:160])
+                entry["path"] = paths.get(host) or {}
+                entry["arrived_on"] = sorted(
+                    name for detail in entry["path"].values()
+                    if isinstance(detail, dict) for name in detail
+                    if not name.startswith(("replies", "everything", "fresh")))
+                entry["pressure"] = pressure.get(host) or {}
+                entry["kernel_kills"] = load_ops.oom_since(
+                    watcher["machine"], began) if args.apply else []
+                seen_rows.append(entry)
+                say("      {:<22} {:<12} recorded {} of {}{}".format(
+                    host, profile[0],
+                    entry.get("recorded"), published,
+                    "" if entry.get("recorded") == published else "  <-- short"))
+
+            rows.append({"rotation": rotation, "published": published,
+                         "load": record, "fullnodes": seen_rows})
+    finally:
+        for watcher in watchers:
+            watcher["machine"].restore()
+    return rows
+
+
+def summarise_fullnodes(rows):
+    """What each fullnode recorded, rung by rung. Facts, no verdict."""
+    print()
+    print("=" * 78)
+    print("What each fullnode recorded while its ports were closed")
+    print("=" * 78)
+    print("   {:<10} {:<22} {:<12} {:>9} {:>9} {:>7} {}".format(
+        "ROTATION", "FULLNODE", "PROFILE", "RECORDED", "PUBLISHED", "LAG s", "ARRIVED ON"))
+    for row in rows:
+        for seen in row["fullnodes"]:
+            arrived = ", ".join(seen.get("arrived_on") or []) or "-"
+            print("   {:<10} {:<22} {:<12} {:>9} {:>9} {:>7} {}".format(
+                row["rotation"], seen["host"], seen["profile"],
+                seen.get("recorded", "-"), row["published"],
+                seen.get("caught_up_after_s", "-"), arrived[:40]))
+    print()
+    print("   RECORDED is rows in this fullnode's own fullnode_transactions or")
+    print("   fullnode_invalid_transactions for the transactions THIS window made,")
+    print("   read after the ports reopened (a tight rung closes its database too).")
+    print("   Rejected counts as recorded: the fullnode saw it and ruled on it.")
+    print("   PUBLISHED is how many transfers the fleet actually got through, so")
+    print("   every fullnode in a rotation is judged against the same stream.")
+    print("   LAG is how long after the window it took to record them all.")
+    print("   A fullnode is normally some way behind - it validates with about")
+    print("   NumCPU/2 workers and retries three times ~6s apart. Being behind is a")
+    print("   reading; the question is whether a rung made it worse than the open one.")
+    missed = [(r["rotation"], s["host"], s["profile"], r["published"] - s.get("recorded", 0))
+              for r in rows for s in r["fullnodes"]
+              if isinstance(s.get("recorded"), int) and s["recorded"] < r["published"]]
+    if missed:
+        print()
+        print("   Transactions a fullnode never recorded:")
+        for rotation, host, profile, gap in missed:
+            print("      rotation {} {} ({}) missed {}".format(rotation, host, profile, gap))
+    unread = [(r["rotation"], s["host"], s["profile"], s.get("note", ""))
+              for r in rows for s in r["fullnodes"]
+              if not isinstance(s.get("recorded"), int)]
+    if unread:
+        print()
+        print("   Fullnodes whose record could not be read at all:")
+        for rotation, host, profile, note in unread:
+            print("      rotation {} {} ({}) - {}".format(rotation, host, profile, note))
+    return {}
+
+
 def summarise(rows):
     print()
     print("=" * 78)
@@ -1203,6 +1431,26 @@ def main():
     p.add_argument("--max-rbt", type=float, default=20000, metavar="RBT",
                    help="refuse to start if the run would draw more than this "
                         "from the faucet (default 20000)")
+    p.add_argument("--fullnodes", action="store_true",
+                   help="measure the FULLNODES instead of a pool node. Every "
+                        "fullnode takes a different port state during the SAME "
+                        "window of fleet traffic, so all four are read against one "
+                        "stream, with one left open as the control and as the "
+                        "fleet's bootstrap peer. Judged on what each recorded in "
+                        "its own fullnode_transactions - a fullnode holds no DID "
+                        "and signs nothing, so it has one job, not three roles. "
+                        "Nothing is restarted and nothing is written to its "
+                        "database. Implies --load.")
+    p.add_argument("--rotations", type=int, default=1, metavar="N",
+                   help="with --fullnodes, how many windows to run, rotating which "
+                        "fullnode holds which port state (default 1). Four puts "
+                        "every fullnode in every state, so a fullnode that is "
+                        "simply slower cannot be mistaken for a rung's doing.")
+    p.add_argument("--fullnode-wait", type=int, default=180, metavar="SECONDS",
+                   help="with --fullnodes, how long to let a fullnode catch up "
+                        "after a window before its record is counted (default 180). "
+                        "A fullnode is normally behind - it validates with about "
+                        "NumCPU/2 workers and retries three times ~6s apart.")
     p.add_argument("--restart-first", action="store_true",
                    help="restart the node under test before each rung, with that "
                         "rung's ports already closed, to measure what it needs to "
@@ -1215,6 +1463,13 @@ def main():
                         "Without it the password is asked for and never stored.")
     p.add_argument("--hosts", default=fleet_inventory.HOSTS_PATH, metavar="FILE")
     args = p.parse_args()
+
+    # A fullnode is not driven by a client and does not sign, so the three
+    # roles do not apply to it; the four of them share one window instead.
+    if args.fullnodes:
+        args.load = True
+        if args.profiles == ",".join(p[0] for p in PROFILES):
+            args.profiles = ",".join(FULLNODE_PROFILES)
 
     wanted = [n.strip() for n in args.profiles.split(",") if n.strip()]
     profiles = [p for p in PROFILES if not wanted or p[0] in wanted]
@@ -1239,7 +1494,9 @@ def main():
         per_machine = max(1, int(args.window / max(args.gap, 0.5)))
         continuous = per_machine * args.scale * load_ops.PART_RBT
         bulk = load_ops.parcel_amount(args.bulk_tokens)
-        windows = len(profiles) * len(roles)
+        # In the fullnode watch every fullnode takes a state in the SAME window,
+        # so a rotation is one window - not one per rung.
+        windows = args.rotations if args.fullnodes else len(profiles) * len(roles)
         # The quorum is topped up to a token count before every window, because
         # its pledges are held; the first window pays for most of it and the
         # rest replaces what stayed pledged.
@@ -1443,6 +1700,94 @@ def main():
     else:
         for line in counting_rules(ports, watched):
             print("      {}".format(line))
+
+    # ---- the fullnode watch: four fullnodes, four port states, one window ----
+    if args.fullnodes:
+        fn_entries = [h for h in hosts if h["role"] == "fullnode"]
+        if not fn_entries:
+            sys.exit("ERROR: hosts.txt names no fullnode machine.")
+        # Every address whose traffic to a fullnode is worth counting: the
+        # machines publishing the transactions, the four participants, the
+        # controller and the other fullnodes.
+        fleet_addrs = sorted(set(peers)
+                             | set(n["host"].split(":")[0] for n, _ in others)
+                             | set(h["host"] for h in fn_entries)
+                             | {controller})
+        watchers = []
+        for entry in fn_entries:
+            nodes = fleet_inventory.nodes_of(entry, layout)
+            if not nodes:
+                continue
+            node = nodes[0]
+            if not alive(node["host"]):
+                print("   NOTE: fullnode {} does not answer - left out of the watch"
+                      .format(node["host"]))
+                continue
+            fn_machine = Machine(node["machine"], args.apply, password)
+            if args.apply:
+                ok, why = fn_machine.can_sudo()
+                if not ok:
+                    sys.exit("ERROR: could not get root on fullnode {} - nothing "
+                             "was changed.\n       {}".format(node["machine"], why))
+            watchers.append({
+                "node": node, "machine": fn_machine, "ports": ports_of(node),
+                "controller": (fn_machine.controller_ip() if args.apply
+                               else "<the controller>"),
+                "container": (fn_machine.container_ip(node["container"])
+                              if args.apply else "<the DB container>"),
+                "peers": [a for a in fleet_addrs if a != node["machine"]]})
+        if not watchers:
+            sys.exit("ERROR: no fullnode could be reached.")
+
+        print("\n   The fullnode watch: {} fullnode(s), each in a different port "
+              "state".format(len(watchers)))
+        print("   during the SAME window, so all are read against one stream of")
+        print("   traffic. One stays open as the control and as a bootstrap peer.")
+        print("   The load is {} pool machine(s) paying {} - no fullnode takes part,"
+              .format(len(others), under_test["host"]))
+        print("   because a fullnode never does: it only records what is published.")
+        for watcher in watchers:
+            print("      {:<22} slot {}  ports swarm {} api {} db {}".format(
+                watcher["node"]["host"], watcher["node"]["slot"],
+                watcher["ports"]["swarm"][0], watcher["ports"]["api"][0],
+                watcher["ports"]["db"][0]))
+        if len(watchers) < len(profiles):
+            print("   NOTE: {} state(s) for {} fullnode(s) - run --rotations {} to "
+                  "cover them all".format(len(profiles), len(watchers),
+                                          len(profiles)))
+
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            signal.signal(sig, lambda *a: ([w["machine"].restore() for w in watchers],
+                                           sys.exit(130)))
+
+        fn_rows = watch_fullnodes(watchers, profiles, max(1, args.rotations),
+                                  who, others, parcel, args, password)
+        if args.apply:
+            summarise_fullnodes(fn_rows)
+            stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+            out = os.path.join(REPO, "reports", "json",
+                               "port-necessity-fullnodes_{}.json".format(stamp))
+            with open(out, "w", encoding="utf-8") as fh:
+                json.dump({"mode": "fullnodes",
+                           "fullnodes": [w["node"]["host"] for w in watchers],
+                           "ports": dict((w["node"]["host"], w["ports"])
+                                         for w in watchers),
+                           "load_machines": [n["host"] for n, _ in others],
+                           "receiver": under_test["host"],
+                           "controller": controller,
+                           "load": {"window_s": args.window, "gap_s": args.gap,
+                                    "machines_at_once": len(others),
+                                    "bulk_tokens": args.bulk_tokens,
+                                    "part_rbt": load_ops.PART_RBT,
+                                    "rotations": max(1, args.rotations),
+                                    "parcel_setup": parcel_setup,
+                                    "faucet_draw_projected": round(draw)},
+                           "rows": fn_rows},
+                          fh, indent=2, sort_keys=True)
+            print("\nReading written to {}".format(out))
+        else:
+            print("\nNothing was changed. Add --apply to run the watch for real.")
+        return
 
     rows = []
     try:

@@ -421,17 +421,18 @@ def shape_parts_bank(bank, bank_did, sink, sink_did, need, quorum_did, say=print
                 whole, str(message)[:160])
         time.sleep(SETTLE)
 
-    _pay_chunks(sink, sink_did, bank, bank_did, sends, say)
+    made, refused = _pay_chunks(sink, sink_did, bank, bank_did, sends, say)
 
     grain, whole = count_grain(bank["host"], bank_did)
     if grain is None:
         return False, "the bank's wallet could not be read"
     if grain < need:
-        return False, "the bank holds {} tokens of {}, {} were needed ({} payments " \
-                      "refused: {})".format(grain, GRAIN, need, len(refused),
-                                            "; ".join(refused[:2]) or "none")
-    return True, "the bank holds {} tokens of {}{}".format(
-        grain, GRAIN, " and {} whole".format(whole) if whole else "")
+        return False, ("the bank holds {} tokens of {}, {} were needed; {} of {} "
+                       "payments went through, {} were refused: {}".format(
+                           grain, GRAIN, need, made, sends, len(refused),
+                           "; ".join(refused[:2]) or "none"))
+    return True, "the bank holds {} tokens of {} after {} payment(s){}".format(
+        grain, GRAIN, made, " and {} whole".format(whole) if whole else "")
 
 
 def place_parcel(bank, bank_did, holder, holder_did, tokens, quorum_did, say=print):
@@ -588,12 +589,20 @@ def _wait_credited(host, did, tx, tokens, extra=0):
 # The window
 # ---------------------------------------------------------------------------
 
-def run_under_load(role, who, others, parcel, window, gap, roles_for, say=print):
+def run_under_load(role, who, others, parcel, window, gap, roles_for, say=print,
+                   collect_tx=False):
     """One rung of the ladder, under load, for one role.
 
     `parcel` is {"holder": node, "did": did, "tokens": n} or None. Returns
     (record, pending) - pending is the transfers whose delivery could not be
-    read because the profile had closed the reader's own database."""
+    read because the profile had closed the reader's own database.
+
+    `collect_tx` keeps every accepted transaction id in the record. The
+    fullnode watch needs them - a fullnode's job is to record what the fleet
+    publishes, so the only way to judge it is to ask its database for the very
+    transactions this window made. They are thousands of strings, so they are
+    kept only when asked for and are taken out again before the report is
+    written."""
     under_test = who["under_test"]
     sender, receiver, quorum = roles_for(role, who)
     started = time.time()
@@ -784,12 +793,64 @@ def run_under_load(role, who, others, parcel, window, gap, roles_for, say=print)
             "slowest_s": max((s["secs"] for s in sent), default=0),
             "payers_dropped": dropped,
             "paid_to_the_end": len(pairs) - len(dropped),
+            "tx_ids": ([s["tx"] for s in accepted] if collect_tx else None),
         },
         "bulk": bulk,
         "sender": sender["host"], "receiver": receiver["host"],
         "quorum": quorum["host"],
     }
     return record, pending
+
+
+def fullnode_saw(host, tx_ids):
+    """How many of `tx_ids` this fullnode has recorded, accepted or rejected.
+
+    A fullnode holds no DID and takes no part in a transfer: it subscribes to
+    every published transaction (`core/core.go:259` SubscribeTxnSetup) and
+    validates it on its own. So "did it still do its job with its ports shut"
+    is answered by its own two tables, asked for the transactions this window
+    made - rejected counts as done with it, exactly as the runner's pacing
+    treats it (`rubix_client._fullnodes_have`).
+
+    Raises db.DBUnavailable when its Postgres port is still shut - the caller
+    reads it after the ports reopen."""
+    if not tx_ids:
+        return set()
+    ids = list(tx_ids)
+    rows = db.query(
+        host,
+        "SELECT id FROM fullnode_transactions WHERE id = ANY(%s) "
+        "UNION "
+        "SELECT transaction->>'ID' FROM fullnode_invalid_transactions "
+        "WHERE transaction->>'ID' = ANY(%s)", (ids, ids))
+    return set(r[0] for r in (rows or []) if r and r[0])
+
+
+def fullnode_catch_up(host, tx_ids, wait=120, say=print):
+    """Poll a fullnode until it has recorded every transaction of the window,
+    or `wait` seconds pass. Returns (first_read, final_read, seconds_waited).
+
+    Polled, never read once: a fullnode validates with about NumCPU/2 workers
+    and retries three times ~6 s apart, so it is normally some way behind the
+    fleet even with every port open. Being behind is a reading, not a failure -
+    what matters is whether a rung made it worse."""
+    started = time.time()
+    first = None
+    seen = set()
+    while True:
+        try:
+            seen = fullnode_saw(host, tx_ids)
+        except Exception:
+            # Its database is not readable yet; the caller reopens and retries.
+            if first is None:
+                first = -1
+            break
+        if first is None:
+            first = len(seen)
+        if len(seen) >= len(tx_ids) or time.time() - started > wait:
+            break
+        time.sleep(5)
+    return first, len(seen), round(time.time() - started, 1)
 
 
 def settle_pending(pending, say=print):
