@@ -1,5 +1,11 @@
 # Port security — where this stands
 
+**For the findings alone — which ports are visible, which are needed, basic and
+at scale, and what that supports as a firewall rule set — read
+[PORT-FINDINGS.md](PORT-FINDINGS.md).** It is written to stand on its own, with
+every claim marked measured, code-verified or not yet measured. This file is
+how the scripts work and what each run showed as it was read.
+
 Three scripts, all run from the controller. Everything stays inside the lab
 fleet: no office system, router or public address receives a packet.
 
@@ -146,6 +152,67 @@ signed 394 transfers in the earlier windows, and then refused 4,488 with
 * **The R-31 pattern was far too broad** (`genesis|minter|allowlist`), so it
   labelled `failed to update token_denom` as the allowlist bug. Narrowed, and a
   token shortage is now named as a shortage rather than a refusal.
+
+## Under load — second run 2026-12-29
+
+`port-necessity_2026-12-29_18-07-14.json`, same four nodes and same shape, with
+the four fixes above in place.
+
+| Rung | Role | Credited | Refused | UNREACH | Shortage | Quorum tokens going in |
+|---|---|---|---|---|---|---|
+| api-shut | receiver | 187 / 458 | 271 | 0 | 139 | 5,448 |
+| api-shut | quorum | 242 / 398 | 156 | 0 | 140 | 5,178 |
+| swarm-only | receiver | 260 / 433 | 173 | 0 | 140 | 6,857 |
+| swarm-only | quorum | 223 / 401 | 178 | 0 | 140 | 6,487 |
+| swarm-peers | receiver | 228 / 413 | 185 | 0 | 140 | 8,052 |
+| swarm-peers | quorum | 197 / 374 | 177 | 0 | 140 | 7,792 |
+| all-shut | receiver | 241 / 427 | 186 | 0 | 140 | 9,184 |
+| all-shut | quorum | 59 / 302 | 243 | 0 | 140 | 9,001 |
+
+**Every rung now reads its path, and the reading is the same in all eight:**
+traffic from all 23 peer addresses, on **swarm 4002 and nothing else**.
+30,000–1,180,000 packets to 4002 per window, 169,000–1,470,000 replies on
+connections the node had opened outward, and **not one inbound packet on the
+API, Postgres, IPFS API, gateway, send, receive or listener port in any rung**.
+At all-shut as quorum: 725,602 packets to 4002, 952,368 established, and the
+node still signed 59 and received 241 — the ESTABLISHED accept above every drop
+is what carries already-peered traffic, which is why `all-shut` works at all.
+
+**The quorum no longer ran dry**: it held 5,178–9,184 free tokens going into
+each window, against 430 RBT in the first run. No OOM kill, no restart, RSS
+61–86 MB, conntrack peak ~8,000 of 262,144.
+
+Three confounders, all named in the record, none of them a port:
+
+* **.118:20000 refused 139–140 times in every single window** and completed not
+  one transfer all run (`lockSelectedTokens: no tokens provided`) — its own
+  wallet, most likely `token_denom` drift (R-30). That is the whole Shortage
+  column, and an instant refusal makes the paying loop spin, so it also
+  inflated every window's attempt count.
+* **R-31 on one or two payers per window** (9–132 refusals): the whole-token
+  genesis fetch for a second-hand part.
+* **94 timeouts from .119, only at all-shut/quorum** — but .119's own counters
+  show 31,744 packets reaching 4002, so it reached the node. Consensus, not
+  connectivity.
+
+**The bulk parcel still did not build**, and the reason was printed rather than
+recorded.
+
+### Fixed after that run, not yet re-run
+
+* **The parcel's set-up is in the report**, stage by stage
+  (`load.parcel_setup`), and the summary prints where it stopped when BULK
+  reads "not sent" — so the reason no longer lives only in the scrollback.
+* **A payer that refuses five times in a row for want of a token it can spend
+  is dropped from the window and named** (`payers_dropped`,
+  `load_ops.DROP_PAYER_AFTER`). The node under test is never dropped: its own
+  shortage is a reading. .118 would have cost 6 attempts instead of 140.
+* **Fresh connections are counted apart from the rest.** A rule per watched
+  address, and one per address on the swarm port, matching `ctstate NEW` only.
+  Because the counting chain now sits above the policy rules, a peer dialling a
+  **closed** port is counted too — which is the one reading that can answer what
+  a node needs in order to **join**, as against to keep working. The summary
+  lists it as "ports a peer tried to OPEN a connection to".
 
 ## How it works
 

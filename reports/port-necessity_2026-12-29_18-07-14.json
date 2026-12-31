@@ -1,0 +1,1797 @@
+{
+  "controller": "192.168.1.120",
+  "load": {
+    "bulk_tokens": 1000,
+    "faucet_draw_projected": 9990,
+    "gap_s": 3.0,
+    "machines_at_once": 20,
+    "part_rbt": 0.1,
+    "parts_bank": "",
+    "window_s": 420
+  },
+  "machine": "192.168.1.107",
+  "node": "192.168.1.107:20000",
+  "participants": {
+    "quorum": "192.168.1.111:20000",
+    "receiver": "192.168.1.110:20000",
+    "sender": "192.168.1.108:20000",
+    "under_test": "192.168.1.107:20000"
+  },
+  "ports": {
+    "api": [
+      20000
+    ],
+    "db": [
+      5433
+    ],
+    "gateway": [
+      8081
+    ],
+    "ipfs": [
+      5002
+    ],
+    "listener": [
+      22010
+    ],
+    "receive": [
+      22000
+    ],
+    "send": [
+      21000
+    ],
+    "swarm": [
+      4002
+    ]
+  },
+  "rows": [
+    {
+      "at_once": 20,
+      "detail": "458 transfer(s) from 20 machine(s): 187 accepted, 187 credited, 271 refused; the first refusal came after 0.0s and 1 transfer(s) from that machine",
+      "expected": "works",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 187,
+          "attempted": 458,
+          "credited": 187,
+          "first_refusal_after_n": 1,
+          "first_refusal_at_s": 0.0,
+          "never_reached_rubix": 0,
+          "no_answer_elsewhere": 0,
+          "reasons": [
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.118:20000",
+              "code": "core/transaction_builder.go",
+              "count": 139,
+              "explain": "the sender could not pick or lock the tokens for this transaction",
+              "known_issue": "the payer or the quorum had no token the planner could take - a shortage, not a port",
+              "reached_rubix": true,
+              "reason": "BuildTransactionInfoFromRequest: lock RBT tokens for split: lockSelectedTokens: no tokens provided",
+              "side": "sender",
+              "stage": "2 - sender picks its tokens"
+            },
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.124:20000",
+              "code": "core/minterallowlist, core/consensus/checks.go",
+              "count": 132,
+              "explain": "the token's genesis was not minted by an allowed minter (or its genesis could not be fetched)",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: ValidateMinterAllowlist: minte",
+              "side": "quorum",
+              "stage": "5 - quorum validates the transaction"
+            }
+          ],
+          "refused": 271,
+          "shortages": 139,
+          "slowest_s": 91.1
+        },
+        "delivery_after_reopen": {
+          "credited": 0,
+          "not_credited": [],
+          "read_after_reopen": 0
+        },
+        "elapsed_s": 444,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.111:20000",
+        "receiver": "192.168.1.107:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 19611,
+          "replies to connections opened outward": 4629,
+          "swarm 4002": 541
+        },
+        "192.168.1.110": {
+          "everything it sent": 20294,
+          "replies to connections opened outward": 4708,
+          "swarm 4002": 450
+        },
+        "192.168.1.111": {
+          "everything it sent": 79413,
+          "replies to connections opened outward": 65852,
+          "swarm 4002": 15836
+        },
+        "192.168.1.112": {
+          "everything it sent": 20283,
+          "replies to connections opened outward": 7282,
+          "swarm 4002": 1061
+        },
+        "192.168.1.113": {
+          "everything it sent": 18266,
+          "replies to connections opened outward": 3857,
+          "swarm 4002": 680
+        },
+        "192.168.1.116": {
+          "everything it sent": 18697,
+          "replies to connections opened outward": 7227,
+          "swarm 4002": 1114
+        },
+        "192.168.1.118": {
+          "everything it sent": 15235,
+          "replies to connections opened outward": 3583,
+          "swarm 4002": 357
+        },
+        "192.168.1.119": {
+          "everything it sent": 15963,
+          "replies to connections opened outward": 4023,
+          "swarm 4002": 807
+        },
+        "192.168.1.120": {
+          "everything it sent": 2024,
+          "replies to connections opened outward": 1943
+        },
+        "192.168.1.121": {
+          "everything it sent": 16467,
+          "replies to connections opened outward": 4641,
+          "swarm 4002": 960
+        },
+        "192.168.1.124": {
+          "everything it sent": 16653,
+          "replies to connections opened outward": 4896,
+          "swarm 4002": 697
+        },
+        "192.168.1.125": {
+          "everything it sent": 16319,
+          "replies to connections opened outward": 4055,
+          "swarm 4002": 641
+        },
+        "192.168.1.126": {
+          "everything it sent": 18658,
+          "replies to connections opened outward": 7009,
+          "swarm 4002": 1142
+        },
+        "192.168.1.128": {
+          "everything it sent": 16063,
+          "replies to connections opened outward": 4364,
+          "swarm 4002": 909
+        },
+        "192.168.1.129": {
+          "everything it sent": 18399,
+          "replies to connections opened outward": 6663,
+          "swarm 4002": 1231
+        },
+        "192.168.1.130": {
+          "everything it sent": 18373,
+          "replies to connections opened outward": 6536,
+          "swarm 4002": 1259
+        },
+        "192.168.1.131": {
+          "everything it sent": 19437,
+          "replies to connections opened outward": 7583,
+          "swarm 4002": 1362
+        },
+        "192.168.1.132": {
+          "everything it sent": 18124,
+          "replies to connections opened outward": 6821,
+          "swarm 4002": 1137
+        },
+        "192.168.1.134": {
+          "everything it sent": 18451,
+          "replies to connections opened outward": 5626,
+          "swarm 4002": 713
+        },
+        "192.168.1.137": {
+          "everything it sent": 17038,
+          "replies to connections opened outward": 4341,
+          "swarm 4002": 1004
+        },
+        "192.168.1.139": {
+          "everything it sent": 18837,
+          "replies to connections opened outward": 6589,
+          "swarm 4002": 876
+        },
+        "192.168.1.140": {
+          "everything it sent": 16377,
+          "replies to connections opened outward": 3836,
+          "swarm 4002": 565
+        },
+        "192.168.1.141": {
+          "everything it sent": 17063,
+          "replies to connections opened outward": 4518,
+          "swarm 4002": 684
+        },
+        "192.168.1.144": {
+          "everything it sent": 19372,
+          "replies to connections opened outward": 6897,
+          "swarm 4002": 1171
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 4939,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 61,
+            "rubix_replaced": false,
+            "tcp_peak": 3326
+          },
+          "192.168.1.111:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 7773,
+            "pids": [
+              "3440"
+            ],
+            "rss_peak_mb": 77,
+            "rubix_replaced": false,
+            "tcp_peak": 4882
+          }
+        },
+        "readings": 160
+      },
+      "profile": "api-shut",
+      "quorum": "192.168.1.111:20000",
+      "quorum_free_tokens_before": 5448,
+      "receiver": "192.168.1.107:20000",
+      "role": "receiver",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    },
+    {
+      "at_once": 20,
+      "detail": "398 transfer(s) from 20 machine(s): 242 accepted, 242 credited, 156 refused; the first refusal came after 0.0s and 1 transfer(s) from that machine",
+      "expected": "works",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 242,
+          "attempted": 398,
+          "credited": 242,
+          "first_refusal_after_n": 1,
+          "first_refusal_at_s": 0.0,
+          "never_reached_rubix": 0,
+          "no_answer_elsewhere": 0,
+          "reasons": [
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.118:20000",
+              "code": "core/transaction_builder.go",
+              "count": 140,
+              "explain": "the sender could not pick or lock the tokens for this transaction",
+              "known_issue": "the payer or the quorum had no token the planner could take - a shortage, not a port",
+              "reached_rubix": true,
+              "reason": "BuildTransactionInfoFromRequest: lock RBT tokens for split: lockSelectedTokens: no tokens provided",
+              "side": "sender",
+              "stage": "2 - sender picks its tokens"
+            },
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.140:20000",
+              "code": "core/minterallowlist, core/consensus/checks.go",
+              "count": 16,
+              "explain": "the token's genesis was not minted by an allowed minter (or its genesis could not be fetched)",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: ValidateMinterAllowlist: minte",
+              "side": "quorum",
+              "stage": "5 - quorum validates the transaction"
+            }
+          ],
+          "refused": 156,
+          "shortages": 140,
+          "slowest_s": 84.3
+        },
+        "delivery_after_reopen": {
+          "credited": 0,
+          "not_credited": [],
+          "read_after_reopen": 0
+        },
+        "elapsed_s": 442,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.107:20000",
+        "receiver": "192.168.1.110:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 73397,
+          "replies to connections opened outward": 58440,
+          "swarm 4002": 33865
+        },
+        "192.168.1.110": {
+          "everything it sent": 62406,
+          "replies to connections opened outward": 46747,
+          "swarm 4002": 45394
+        },
+        "192.168.1.111": {
+          "everything it sent": 60818,
+          "replies to connections opened outward": 47396,
+          "swarm 4002": 45070
+        },
+        "192.168.1.112": {
+          "everything it sent": 77190,
+          "replies to connections opened outward": 64174,
+          "swarm 4002": 47557
+        },
+        "192.168.1.113": {
+          "everything it sent": 87163,
+          "replies to connections opened outward": 72715,
+          "swarm 4002": 59464
+        },
+        "192.168.1.116": {
+          "everything it sent": 100417,
+          "replies to connections opened outward": 88688,
+          "swarm 4002": 50328
+        },
+        "192.168.1.118": {
+          "everything it sent": 67090,
+          "replies to connections opened outward": 55041,
+          "swarm 4002": 53565
+        },
+        "192.168.1.119": {
+          "everything it sent": 88466,
+          "replies to connections opened outward": 76452,
+          "swarm 4002": 49105
+        },
+        "192.168.1.120": {
+          "everything it sent": 2124,
+          "replies to connections opened outward": 2039
+        },
+        "192.168.1.121": {
+          "everything it sent": 64799,
+          "replies to connections opened outward": 52839,
+          "swarm 4002": 51061
+        },
+        "192.168.1.124": {
+          "everything it sent": 72914,
+          "replies to connections opened outward": 60834,
+          "swarm 4002": 47363
+        },
+        "192.168.1.125": {
+          "everything it sent": 78782,
+          "replies to connections opened outward": 66430,
+          "swarm 4002": 53781
+        },
+        "192.168.1.126": {
+          "everything it sent": 90194,
+          "replies to connections opened outward": 78406,
+          "swarm 4002": 32973
+        },
+        "192.168.1.128": {
+          "everything it sent": 62244,
+          "replies to connections opened outward": 50510,
+          "swarm 4002": 46065
+        },
+        "192.168.1.129": {
+          "everything it sent": 70152,
+          "replies to connections opened outward": 58436,
+          "swarm 4002": 53987
+        },
+        "192.168.1.130": {
+          "everything it sent": 73598,
+          "replies to connections opened outward": 61827,
+          "swarm 4002": 57848
+        },
+        "192.168.1.131": {
+          "everything it sent": 75235,
+          "replies to connections opened outward": 63374,
+          "swarm 4002": 57875
+        },
+        "192.168.1.132": {
+          "everything it sent": 70790,
+          "replies to connections opened outward": 59207,
+          "swarm 4002": 54251
+        },
+        "192.168.1.134": {
+          "everything it sent": 63246,
+          "replies to connections opened outward": 50189,
+          "swarm 4002": 45835
+        },
+        "192.168.1.137": {
+          "everything it sent": 69063,
+          "replies to connections opened outward": 56483,
+          "swarm 4002": 55187
+        },
+        "192.168.1.139": {
+          "everything it sent": 65911,
+          "replies to connections opened outward": 53220,
+          "swarm 4002": 48450
+        },
+        "192.168.1.140": {
+          "everything it sent": 61607,
+          "replies to connections opened outward": 48676,
+          "swarm 4002": 46788
+        },
+        "192.168.1.141": {
+          "everything it sent": 78165,
+          "replies to connections opened outward": 65564,
+          "swarm 4002": 63961
+        },
+        "192.168.1.144": {
+          "everything it sent": 82254,
+          "replies to connections opened outward": 69364,
+          "swarm 4002": 53896
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 7603,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 76,
+            "rubix_replaced": false,
+            "tcp_peak": 4493
+          }
+        },
+        "readings": 84
+      },
+      "profile": "api-shut",
+      "quorum": "192.168.1.107:20000",
+      "quorum_free_tokens_before": 5178,
+      "receiver": "192.168.1.110:20000",
+      "role": "quorum",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    },
+    {
+      "at_once": 20,
+      "detail": "433 transfer(s) from 20 machine(s): 260 accepted, 0 credited, 173 refused; the first refusal came after 0.0s and 1 transfer(s) from that machine",
+      "expected": "works",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 260,
+          "attempted": 433,
+          "credited": 0,
+          "first_refusal_after_n": 1,
+          "first_refusal_at_s": 0.0,
+          "never_reached_rubix": 0,
+          "no_answer_elsewhere": 0,
+          "reasons": [
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.118:20000",
+              "code": "core/transaction_builder.go",
+              "count": 140,
+              "explain": "the sender could not pick or lock the tokens for this transaction",
+              "known_issue": "the payer or the quorum had no token the planner could take - a shortage, not a port",
+              "reached_rubix": true,
+              "reason": "BuildTransactionInfoFromRequest: lock RBT tokens for split: lockSelectedTokens: no tokens provided",
+              "side": "sender",
+              "stage": "2 - sender picks its tokens"
+            },
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.140:20000",
+              "code": "core/minterallowlist, core/consensus/checks.go",
+              "count": 31,
+              "explain": "the token's genesis was not minted by an allowed minter (or its genesis could not be fetched)",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: ValidateMinterAllowlist: minte",
+              "side": "quorum",
+              "stage": "5 - quorum validates the transaction"
+            },
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.130:20000",
+              "code": "core/consensus/consensus.go:31, core/quorum_initiator.go:146",
+              "count": 2,
+              "explain": "the quorum could not lock tokens for the pledge",
+              "known_issue": "",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=500 body={\"status\":false,\"message\":\"requestPledgeTokenHandler : reqPledgeToken: failed to persist genesis transaction, err: PersistPreConsensus: failed to update token_deno",
+              "side": "quorum",
+              "stage": "4 - quorum pledges"
+            }
+          ],
+          "refused": 173,
+          "shortages": 140,
+          "slowest_s": 42.1
+        },
+        "delivery_after_reopen": {
+          "credited": 260,
+          "not_credited": [],
+          "read_after_reopen": 260
+        },
+        "elapsed_s": 456,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.111:20000",
+        "receiver": "192.168.1.107:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 18877,
+          "replies to connections opened outward": 3615,
+          "swarm 4002": 244
+        },
+        "192.168.1.110": {
+          "everything it sent": 17999,
+          "replies to connections opened outward": 1748,
+          "swarm 4002": 76
+        },
+        "192.168.1.111": {
+          "everything it sent": 72715,
+          "replies to connections opened outward": 58597,
+          "swarm 4002": 13160
+        },
+        "192.168.1.112": {
+          "everything it sent": 21974,
+          "replies to connections opened outward": 8554,
+          "swarm 4002": 1061
+        },
+        "192.168.1.113": {
+          "everything it sent": 18531,
+          "replies to connections opened outward": 3863,
+          "swarm 4002": 696
+        },
+        "192.168.1.116": {
+          "everything it sent": 19439,
+          "replies to connections opened outward": 7606,
+          "swarm 4002": 1043
+        },
+        "192.168.1.118": {
+          "everything it sent": 14336,
+          "replies to connections opened outward": 2370,
+          "swarm 4002": 147
+        },
+        "192.168.1.119": {
+          "everything it sent": 15828,
+          "replies to connections opened outward": 3746,
+          "swarm 4002": 803
+        },
+        "192.168.1.120": {
+          "everything it sent": 2070,
+          "replies to connections opened outward": 1987
+        },
+        "192.168.1.121": {
+          "everything it sent": 15779,
+          "replies to connections opened outward": 3547,
+          "swarm 4002": 854
+        },
+        "192.168.1.124": {
+          "everything it sent": 13971,
+          "replies to connections opened outward": 1828,
+          "swarm 4002": 272
+        },
+        "192.168.1.125": {
+          "everything it sent": 19747,
+          "replies to connections opened outward": 7058,
+          "swarm 4002": 1090
+        },
+        "192.168.1.126": {
+          "everything it sent": 20306,
+          "replies to connections opened outward": 8297,
+          "swarm 4002": 1435
+        },
+        "192.168.1.128": {
+          "everything it sent": 19652,
+          "replies to connections opened outward": 7616,
+          "swarm 4002": 1441
+        },
+        "192.168.1.129": {
+          "everything it sent": 18227,
+          "replies to connections opened outward": 6156,
+          "swarm 4002": 1104
+        },
+        "192.168.1.130": {
+          "everything it sent": 19146,
+          "replies to connections opened outward": 6971,
+          "swarm 4002": 1587
+        },
+        "192.168.1.131": {
+          "everything it sent": 20248,
+          "replies to connections opened outward": 7538,
+          "swarm 4002": 1217
+        },
+        "192.168.1.132": {
+          "everything it sent": 20362,
+          "replies to connections opened outward": 8144,
+          "swarm 4002": 1506
+        },
+        "192.168.1.134": {
+          "everything it sent": 19867,
+          "replies to connections opened outward": 6546,
+          "swarm 4002": 1058
+        },
+        "192.168.1.137": {
+          "everything it sent": 15930,
+          "replies to connections opened outward": 3089,
+          "swarm 4002": 965
+        },
+        "192.168.1.139": {
+          "everything it sent": 20980,
+          "replies to connections opened outward": 7945,
+          "swarm 4002": 1380
+        },
+        "192.168.1.140": {
+          "everything it sent": 16146,
+          "replies to connections opened outward": 3181,
+          "swarm 4002": 258
+        },
+        "192.168.1.141": {
+          "everything it sent": 16058,
+          "replies to connections opened outward": 3170,
+          "swarm 4002": 700
+        },
+        "192.168.1.144": {
+          "everything it sent": 18738,
+          "replies to connections opened outward": 5660,
+          "swarm 4002": 1155
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 6071,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 76,
+            "rubix_replaced": false,
+            "tcp_peak": 2912
+          },
+          "192.168.1.111:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 7331,
+            "pids": [
+              "3440"
+            ],
+            "rss_peak_mb": 86,
+            "rubix_replaced": false,
+            "tcp_peak": 3995
+          }
+        },
+        "readings": 164
+      },
+      "profile": "swarm-only",
+      "quorum": "192.168.1.111:20000",
+      "quorum_free_tokens_before": 6857,
+      "receiver": "192.168.1.107:20000",
+      "role": "receiver",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    },
+    {
+      "at_once": 20,
+      "detail": "401 transfer(s) from 20 machine(s): 223 accepted, 223 credited, 178 refused; the first refusal came after 0.0s and 1 transfer(s) from that machine",
+      "expected": "works",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 223,
+          "attempted": 401,
+          "credited": 223,
+          "first_refusal_after_n": 1,
+          "first_refusal_at_s": 0.0,
+          "never_reached_rubix": 0,
+          "no_answer_elsewhere": 0,
+          "reasons": [
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.118:20000",
+              "code": "core/transaction_builder.go",
+              "count": 140,
+              "explain": "the sender could not pick or lock the tokens for this transaction",
+              "known_issue": "the payer or the quorum had no token the planner could take - a shortage, not a port",
+              "reached_rubix": true,
+              "reason": "BuildTransactionInfoFromRequest: lock RBT tokens for split: lockSelectedTokens: no tokens provided",
+              "side": "sender",
+              "stage": "2 - sender picks its tokens"
+            },
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.124:20000",
+              "code": "core/minterallowlist, core/consensus/checks.go",
+              "count": 37,
+              "explain": "the token's genesis was not minted by an allowed minter (or its genesis could not be fetched)",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: ValidateMinterAllowlist: minte",
+              "side": "quorum",
+              "stage": "5 - quorum validates the transaction"
+            },
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.129:20000",
+              "code": "core/consensus/consensus.go:31, core/quorum_initiator.go:146",
+              "count": 1,
+              "explain": "the quorum could not lock tokens for the pledge",
+              "known_issue": "",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=500 body={\"status\":false,\"message\":\"requestPledgeTokenHandler : reqPledgeToken: failed to persist genesis transaction, err: PersistPreConsensus: failed to update token_deno",
+              "side": "quorum",
+              "stage": "4 - quorum pledges"
+            }
+          ],
+          "refused": 178,
+          "shortages": 140,
+          "slowest_s": 47.1
+        },
+        "delivery_after_reopen": {
+          "credited": 0,
+          "not_credited": [],
+          "read_after_reopen": 0
+        },
+        "elapsed_s": 452,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.107:20000",
+        "receiver": "192.168.1.110:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 72290,
+          "replies to connections opened outward": 56771,
+          "swarm 4002": 33287
+        },
+        "192.168.1.110": {
+          "everything it sent": 63130,
+          "replies to connections opened outward": 46649,
+          "swarm 4002": 45394
+        },
+        "192.168.1.111": {
+          "everything it sent": 64547,
+          "replies to connections opened outward": 51133,
+          "swarm 4002": 48662
+        },
+        "192.168.1.112": {
+          "everything it sent": 83389,
+          "replies to connections opened outward": 70328,
+          "swarm 4002": 50475
+        },
+        "192.168.1.113": {
+          "everything it sent": 100251,
+          "replies to connections opened outward": 86061,
+          "swarm 4002": 68657
+        },
+        "192.168.1.116": {
+          "everything it sent": 104969,
+          "replies to connections opened outward": 93481,
+          "swarm 4002": 50355
+        },
+        "192.168.1.118": {
+          "everything it sent": 70800,
+          "replies to connections opened outward": 58717,
+          "swarm 4002": 55816
+        },
+        "192.168.1.119": {
+          "everything it sent": 97571,
+          "replies to connections opened outward": 85948,
+          "swarm 4002": 52201
+        },
+        "192.168.1.120": {
+          "everything it sent": 2167,
+          "replies to connections opened outward": 2080
+        },
+        "192.168.1.121": {
+          "everything it sent": 63082,
+          "replies to connections opened outward": 51328,
+          "swarm 4002": 49232
+        },
+        "192.168.1.124": {
+          "everything it sent": 76775,
+          "replies to connections opened outward": 64775,
+          "swarm 4002": 47974
+        },
+        "192.168.1.125": {
+          "everything it sent": 81153,
+          "replies to connections opened outward": 68856,
+          "swarm 4002": 53027
+        },
+        "192.168.1.126": {
+          "everything it sent": 92262,
+          "replies to connections opened outward": 80656,
+          "swarm 4002": 31566
+        },
+        "192.168.1.128": {
+          "everything it sent": 65822,
+          "replies to connections opened outward": 54214,
+          "swarm 4002": 49354
+        },
+        "192.168.1.129": {
+          "everything it sent": 73090,
+          "replies to connections opened outward": 61041,
+          "swarm 4002": 55314
+        },
+        "192.168.1.130": {
+          "everything it sent": 75497,
+          "replies to connections opened outward": 63492,
+          "swarm 4002": 58796
+        },
+        "192.168.1.131": {
+          "everything it sent": 76783,
+          "replies to connections opened outward": 64820,
+          "swarm 4002": 58830
+        },
+        "192.168.1.132": {
+          "everything it sent": 71958,
+          "replies to connections opened outward": 60306,
+          "swarm 4002": 55529
+        },
+        "192.168.1.134": {
+          "everything it sent": 62472,
+          "replies to connections opened outward": 49394,
+          "swarm 4002": 44755
+        },
+        "192.168.1.137": {
+          "everything it sent": 70718,
+          "replies to connections opened outward": 58091,
+          "swarm 4002": 56554
+        },
+        "192.168.1.139": {
+          "everything it sent": 63611,
+          "replies to connections opened outward": 51406,
+          "swarm 4002": 46978
+        },
+        "192.168.1.140": {
+          "everything it sent": 60773,
+          "replies to connections opened outward": 48158,
+          "swarm 4002": 46870
+        },
+        "192.168.1.141": {
+          "everything it sent": 77303,
+          "replies to connections opened outward": 64785,
+          "swarm 4002": 63367
+        },
+        "192.168.1.144": {
+          "everything it sent": 87013,
+          "replies to connections opened outward": 74423,
+          "swarm 4002": 56404
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 8003,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 78,
+            "rubix_replaced": false,
+            "tcp_peak": 4712
+          }
+        },
+        "readings": 86
+      },
+      "profile": "swarm-only",
+      "quorum": "192.168.1.107:20000",
+      "quorum_free_tokens_before": 6487,
+      "receiver": "192.168.1.110:20000",
+      "role": "quorum",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    },
+    {
+      "at_once": 20,
+      "detail": "413 transfer(s) from 20 machine(s): 228 accepted, 0 credited, 185 refused; the first refusal came after 0.0s and 1 transfer(s) from that machine",
+      "expected": "works",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 228,
+          "attempted": 413,
+          "credited": 0,
+          "first_refusal_after_n": 1,
+          "first_refusal_at_s": 0.0,
+          "never_reached_rubix": 0,
+          "no_answer_elsewhere": 0,
+          "reasons": [
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.118:20000",
+              "code": "core/transaction_builder.go",
+              "count": 140,
+              "explain": "the sender could not pick or lock the tokens for this transaction",
+              "known_issue": "the payer or the quorum had no token the planner could take - a shortage, not a port",
+              "reached_rubix": true,
+              "reason": "BuildTransactionInfoFromRequest: lock RBT tokens for split: lockSelectedTokens: no tokens provided",
+              "side": "sender",
+              "stage": "2 - sender picks its tokens"
+            },
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.140:20000",
+              "code": "core/minterallowlist, core/consensus/checks.go",
+              "count": 44,
+              "explain": "the token's genesis was not minted by an allowed minter (or its genesis could not be fetched)",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: ValidateMinterAllowlist: minte",
+              "side": "quorum",
+              "stage": "5 - quorum validates the transaction"
+            },
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.144:20000",
+              "code": "core/consensus/consensus.go:31, core/quorum_initiator.go:146",
+              "count": 1,
+              "explain": "the quorum could not lock tokens for the pledge",
+              "known_issue": "",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=500 body={\"status\":false,\"message\":\"requestPledgeTokenHandler : reqPledgeToken: failed to persist genesis transaction, err: PersistPreConsensus: failed to update token_deno",
+              "side": "quorum",
+              "stage": "4 - quorum pledges"
+            }
+          ],
+          "refused": 185,
+          "shortages": 140,
+          "slowest_s": 52.1
+        },
+        "delivery_after_reopen": {
+          "credited": 228,
+          "not_credited": [],
+          "read_after_reopen": 228
+        },
+        "elapsed_s": 451,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.111:20000",
+        "receiver": "192.168.1.107:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 18658,
+          "replies to connections opened outward": 3712,
+          "swarm 4002": 338
+        },
+        "192.168.1.110": {
+          "everything it sent": 17667,
+          "replies to connections opened outward": 2085,
+          "swarm 4002": 96
+        },
+        "192.168.1.111": {
+          "everything it sent": 71372,
+          "replies to connections opened outward": 57996,
+          "swarm 4002": 13451
+        },
+        "192.168.1.112": {
+          "everything it sent": 21846,
+          "replies to connections opened outward": 8728,
+          "swarm 4002": 1252
+        },
+        "192.168.1.113": {
+          "everything it sent": 22078,
+          "replies to connections opened outward": 7344,
+          "swarm 4002": 1115
+        },
+        "192.168.1.116": {
+          "everything it sent": 19558,
+          "replies to connections opened outward": 7945,
+          "swarm 4002": 1120
+        },
+        "192.168.1.118": {
+          "everything it sent": 14201,
+          "replies to connections opened outward": 2372,
+          "swarm 4002": 97
+        },
+        "192.168.1.119": {
+          "everything it sent": 17995,
+          "replies to connections opened outward": 6150,
+          "swarm 4002": 1004
+        },
+        "192.168.1.120": {
+          "everything it sent": 2035,
+          "replies to connections opened outward": 1952
+        },
+        "192.168.1.121": {
+          "everything it sent": 14659,
+          "replies to connections opened outward": 2673,
+          "swarm 4002": 173
+        },
+        "192.168.1.124": {
+          "everything it sent": 14443,
+          "replies to connections opened outward": 2567,
+          "swarm 4002": 233
+        },
+        "192.168.1.125": {
+          "everything it sent": 19037,
+          "replies to connections opened outward": 6745,
+          "swarm 4002": 1159
+        },
+        "192.168.1.126": {
+          "everything it sent": 16939,
+          "replies to connections opened outward": 5357,
+          "swarm 4002": 838
+        },
+        "192.168.1.128": {
+          "everything it sent": 17418,
+          "replies to connections opened outward": 5860,
+          "swarm 4002": 939
+        },
+        "192.168.1.129": {
+          "everything it sent": 19142,
+          "replies to connections opened outward": 7195,
+          "swarm 4002": 1233
+        },
+        "192.168.1.130": {
+          "everything it sent": 17019,
+          "replies to connections opened outward": 5247,
+          "swarm 4002": 1097
+        },
+        "192.168.1.131": {
+          "everything it sent": 20929,
+          "replies to connections opened outward": 8595,
+          "swarm 4002": 1186
+        },
+        "192.168.1.132": {
+          "everything it sent": 18044,
+          "replies to connections opened outward": 6012,
+          "swarm 4002": 1149
+        },
+        "192.168.1.134": {
+          "everything it sent": 18823,
+          "replies to connections opened outward": 5708,
+          "swarm 4002": 862
+        },
+        "192.168.1.137": {
+          "everything it sent": 19126,
+          "replies to connections opened outward": 6679,
+          "swarm 4002": 1098
+        },
+        "192.168.1.139": {
+          "everything it sent": 17894,
+          "replies to connections opened outward": 5652,
+          "swarm 4002": 803
+        },
+        "192.168.1.140": {
+          "everything it sent": 15248,
+          "replies to connections opened outward": 2596,
+          "swarm 4002": 129
+        },
+        "192.168.1.141": {
+          "everything it sent": 15594,
+          "replies to connections opened outward": 3116,
+          "swarm 4002": 582
+        },
+        "192.168.1.144": {
+          "everything it sent": 19115,
+          "replies to connections opened outward": 6393,
+          "swarm 4002": 1056
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 5680,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 65,
+            "rubix_replaced": false,
+            "tcp_peak": 2544
+          },
+          "192.168.1.111:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 7027,
+            "pids": [
+              "3440"
+            ],
+            "rss_peak_mb": 85,
+            "rubix_replaced": false,
+            "tcp_peak": 3840
+          }
+        },
+        "readings": 162
+      },
+      "profile": "swarm-peers",
+      "quorum": "192.168.1.111:20000",
+      "quorum_free_tokens_before": 8052,
+      "receiver": "192.168.1.107:20000",
+      "role": "receiver",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    },
+    {
+      "at_once": 20,
+      "detail": "374 transfer(s) from 20 machine(s): 197 accepted, 197 credited, 177 refused; the first refusal came after 0.0s and 1 transfer(s) from that machine",
+      "expected": "works",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 197,
+          "attempted": 374,
+          "credited": 197,
+          "first_refusal_after_n": 1,
+          "first_refusal_at_s": 0.0,
+          "never_reached_rubix": 0,
+          "no_answer_elsewhere": 0,
+          "reasons": [
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.118:20000",
+              "code": "core/transaction_builder.go",
+              "count": 140,
+              "explain": "the sender could not pick or lock the tokens for this transaction",
+              "known_issue": "the payer or the quorum had no token the planner could take - a shortage, not a port",
+              "reached_rubix": true,
+              "reason": "BuildTransactionInfoFromRequest: lock RBT tokens for split: lockSelectedTokens: no tokens provided",
+              "side": "sender",
+              "stage": "2 - sender picks its tokens"
+            },
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.140:20000",
+              "code": "core/minterallowlist, core/consensus/checks.go",
+              "count": 36,
+              "explain": "the token's genesis was not minted by an allowed minter (or its genesis could not be fetched)",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: ValidateMinterAllowlist: minte",
+              "side": "quorum",
+              "stage": "5 - quorum validates the transaction"
+            },
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.128:20000",
+              "code": "core/consensus/consensus.go:31, core/quorum_initiator.go:146",
+              "count": 1,
+              "explain": "the quorum could not lock tokens for the pledge",
+              "known_issue": "",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=500 body={\"status\":false,\"message\":\"requestPledgeTokenHandler : reqPledgeToken: failed to persist genesis transaction, err: PersistPreConsensus: failed to update token_deno",
+              "side": "quorum",
+              "stage": "4 - quorum pledges"
+            }
+          ],
+          "refused": 177,
+          "shortages": 140,
+          "slowest_s": 48.2
+        },
+        "delivery_after_reopen": {
+          "credited": 0,
+          "not_credited": [],
+          "read_after_reopen": 0
+        },
+        "elapsed_s": 452,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.107:20000",
+        "receiver": "192.168.1.110:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 67485,
+          "replies to connections opened outward": 52444,
+          "swarm 4002": 30387
+        },
+        "192.168.1.110": {
+          "everything it sent": 58635,
+          "replies to connections opened outward": 42973,
+          "swarm 4002": 41231
+        },
+        "192.168.1.111": {
+          "everything it sent": 59903,
+          "replies to connections opened outward": 46503,
+          "swarm 4002": 44693
+        },
+        "192.168.1.112": {
+          "everything it sent": 69981,
+          "replies to connections opened outward": 56857,
+          "swarm 4002": 40626
+        },
+        "192.168.1.113": {
+          "everything it sent": 93166,
+          "replies to connections opened outward": 78935,
+          "swarm 4002": 65829
+        },
+        "192.168.1.116": {
+          "everything it sent": 93098,
+          "replies to connections opened outward": 81656,
+          "swarm 4002": 46075
+        },
+        "192.168.1.118": {
+          "everything it sent": 61671,
+          "replies to connections opened outward": 49727,
+          "swarm 4002": 48114
+        },
+        "192.168.1.119": {
+          "everything it sent": 86379,
+          "replies to connections opened outward": 74577,
+          "swarm 4002": 45469
+        },
+        "192.168.1.120": {
+          "everything it sent": 2162,
+          "replies to connections opened outward": 2075
+        },
+        "192.168.1.121": {
+          "everything it sent": 60703,
+          "replies to connections opened outward": 48891,
+          "swarm 4002": 46920
+        },
+        "192.168.1.124": {
+          "everything it sent": 66420,
+          "replies to connections opened outward": 54537,
+          "swarm 4002": 42861
+        },
+        "192.168.1.125": {
+          "everything it sent": 70862,
+          "replies to connections opened outward": 58613,
+          "swarm 4002": 44303
+        },
+        "192.168.1.126": {
+          "everything it sent": 86656,
+          "replies to connections opened outward": 75197,
+          "swarm 4002": 30284
+        },
+        "192.168.1.128": {
+          "everything it sent": 63172,
+          "replies to connections opened outward": 51612,
+          "swarm 4002": 46901
+        },
+        "192.168.1.129": {
+          "everything it sent": 62417,
+          "replies to connections opened outward": 50629,
+          "swarm 4002": 45922
+        },
+        "192.168.1.130": {
+          "everything it sent": 67681,
+          "replies to connections opened outward": 55760,
+          "swarm 4002": 52175
+        },
+        "192.168.1.131": {
+          "everything it sent": 68303,
+          "replies to connections opened outward": 56449,
+          "swarm 4002": 50870
+        },
+        "192.168.1.132": {
+          "everything it sent": 64205,
+          "replies to connections opened outward": 52922,
+          "swarm 4002": 48816
+        },
+        "192.168.1.134": {
+          "everything it sent": 58746,
+          "replies to connections opened outward": 45683,
+          "swarm 4002": 41476
+        },
+        "192.168.1.137": {
+          "everything it sent": 66666,
+          "replies to connections opened outward": 53990,
+          "swarm 4002": 48925
+        },
+        "192.168.1.139": {
+          "everything it sent": 59001,
+          "replies to connections opened outward": 46506,
+          "swarm 4002": 42727
+        },
+        "192.168.1.140": {
+          "everything it sent": 58023,
+          "replies to connections opened outward": 45163,
+          "swarm 4002": 43531
+        },
+        "192.168.1.141": {
+          "everything it sent": 73587,
+          "replies to connections opened outward": 60739,
+          "swarm 4002": 59046
+        },
+        "192.168.1.144": {
+          "everything it sent": 75107,
+          "replies to connections opened outward": 62503,
+          "swarm 4002": 48088
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 7405,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 76,
+            "rubix_replaced": false,
+            "tcp_peak": 4312
+          }
+        },
+        "readings": 86
+      },
+      "profile": "swarm-peers",
+      "quorum": "192.168.1.107:20000",
+      "quorum_free_tokens_before": 7792,
+      "receiver": "192.168.1.110:20000",
+      "role": "quorum",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    },
+    {
+      "at_once": 20,
+      "detail": "427 transfer(s) from 20 machine(s): 241 accepted, 0 credited, 186 refused; the first refusal came after 0.0s and 1 transfer(s) from that machine",
+      "expected": "fails",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 241,
+          "attempted": 427,
+          "credited": 0,
+          "first_refusal_after_n": 1,
+          "first_refusal_at_s": 0.0,
+          "never_reached_rubix": 0,
+          "no_answer_elsewhere": 0,
+          "reasons": [
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.118:20000",
+              "code": "core/transaction_builder.go",
+              "count": 140,
+              "explain": "the sender could not pick or lock the tokens for this transaction",
+              "known_issue": "the payer or the quorum had no token the planner could take - a shortage, not a port",
+              "reached_rubix": true,
+              "reason": "BuildTransactionInfoFromRequest: lock RBT tokens for split: lockSelectedTokens: no tokens provided",
+              "side": "sender",
+              "stage": "2 - sender picks its tokens"
+            },
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.140:20000",
+              "code": "core/minterallowlist, core/consensus/checks.go",
+              "count": 46,
+              "explain": "the token's genesis was not minted by an allowed minter (or its genesis could not be fetched)",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: ValidateMinterAllowlist: minte",
+              "side": "quorum",
+              "stage": "5 - quorum validates the transaction"
+            }
+          ],
+          "refused": 186,
+          "shortages": 140,
+          "slowest_s": 37.1
+        },
+        "delivery_after_reopen": {
+          "credited": 241,
+          "not_credited": [],
+          "read_after_reopen": 241
+        },
+        "elapsed_s": 450,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.111:20000",
+        "receiver": "192.168.1.107:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 17763,
+          "replies to connections opened outward": 2938,
+          "swarm 4002": 131
+        },
+        "192.168.1.110": {
+          "everything it sent": 16888,
+          "replies to connections opened outward": 1548,
+          "swarm 4002": 39
+        },
+        "192.168.1.111": {
+          "everything it sent": 73032,
+          "replies to connections opened outward": 59546,
+          "swarm 4002": 13111
+        },
+        "192.168.1.112": {
+          "everything it sent": 21162,
+          "replies to connections opened outward": 8142,
+          "swarm 4002": 1303
+        },
+        "192.168.1.113": {
+          "everything it sent": 19790,
+          "replies to connections opened outward": 5583,
+          "swarm 4002": 954
+        },
+        "192.168.1.116": {
+          "everything it sent": 18548,
+          "replies to connections opened outward": 6975,
+          "swarm 4002": 1022
+        },
+        "192.168.1.118": {
+          "everything it sent": 15047,
+          "replies to connections opened outward": 3118,
+          "swarm 4002": 65
+        },
+        "192.168.1.119": {
+          "everything it sent": 18017,
+          "replies to connections opened outward": 6010,
+          "swarm 4002": 891
+        },
+        "192.168.1.120": {
+          "everything it sent": 2037,
+          "replies to connections opened outward": 1954
+        },
+        "192.168.1.121": {
+          "everything it sent": 14531,
+          "replies to connections opened outward": 2701,
+          "swarm 4002": 252
+        },
+        "192.168.1.124": {
+          "everything it sent": 13985,
+          "replies to connections opened outward": 2121,
+          "swarm 4002": 224
+        },
+        "192.168.1.125": {
+          "everything it sent": 18469,
+          "replies to connections opened outward": 6119,
+          "swarm 4002": 920
+        },
+        "192.168.1.126": {
+          "everything it sent": 17056,
+          "replies to connections opened outward": 5297,
+          "swarm 4002": 822
+        },
+        "192.168.1.128": {
+          "everything it sent": 16943,
+          "replies to connections opened outward": 5423,
+          "swarm 4002": 961
+        },
+        "192.168.1.129": {
+          "everything it sent": 18094,
+          "replies to connections opened outward": 6313,
+          "swarm 4002": 1279
+        },
+        "192.168.1.130": {
+          "everything it sent": 15751,
+          "replies to connections opened outward": 4011,
+          "swarm 4002": 987
+        },
+        "192.168.1.131": {
+          "everything it sent": 19774,
+          "replies to connections opened outward": 7757,
+          "swarm 4002": 1402
+        },
+        "192.168.1.132": {
+          "everything it sent": 16953,
+          "replies to connections opened outward": 5567,
+          "swarm 4002": 1175
+        },
+        "192.168.1.134": {
+          "everything it sent": 19000,
+          "replies to connections opened outward": 6056,
+          "swarm 4002": 684
+        },
+        "192.168.1.137": {
+          "everything it sent": 19227,
+          "replies to connections opened outward": 6577,
+          "swarm 4002": 1455
+        },
+        "192.168.1.139": {
+          "everything it sent": 17576,
+          "replies to connections opened outward": 5187,
+          "swarm 4002": 723
+        },
+        "192.168.1.140": {
+          "everything it sent": 14827,
+          "replies to connections opened outward": 2036,
+          "swarm 4002": 131
+        },
+        "192.168.1.141": {
+          "everything it sent": 15046,
+          "replies to connections opened outward": 2311,
+          "swarm 4002": 552
+        },
+        "192.168.1.144": {
+          "everything it sent": 18720,
+          "replies to connections opened outward": 6052,
+          "swarm 4002": 1480
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 5627,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 77,
+            "rubix_replaced": false,
+            "tcp_peak": 2629
+          },
+          "192.168.1.111:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 7531,
+            "pids": [
+              "3440"
+            ],
+            "rss_peak_mb": 83,
+            "rubix_replaced": false,
+            "tcp_peak": 4052
+          }
+        },
+        "readings": 162
+      },
+      "profile": "all-shut",
+      "quorum": "192.168.1.111:20000",
+      "quorum_free_tokens_before": 9184,
+      "receiver": "192.168.1.107:20000",
+      "role": "receiver",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    },
+    {
+      "at_once": 20,
+      "detail": "302 transfer(s) from 20 machine(s): 59 accepted, 59 credited, 243 refused; the first refusal came after 0.0s and 1 transfer(s) from that machine",
+      "expected": "fails",
+      "load": {
+        "at_once": 20,
+        "bulk": {
+          "skipped": "no parcel was built",
+          "tokens_wanted": 0
+        },
+        "continuous": {
+          "accepted": 59,
+          "attempted": 302,
+          "credited": 59,
+          "first_refusal_after_n": 1,
+          "first_refusal_at_s": 0.0,
+          "never_reached_rubix": 0,
+          "no_answer_elsewhere": 94,
+          "reasons": [
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.118:20000",
+              "code": "core/transaction_builder.go",
+              "count": 140,
+              "explain": "the sender could not pick or lock the tokens for this transaction",
+              "known_issue": "the payer or the quorum had no token the planner could take - a shortage, not a port",
+              "reached_rubix": true,
+              "reason": "BuildTransactionInfoFromRequest: lock RBT tokens for split: lockSelectedTokens: no tokens provided",
+              "side": "sender",
+              "stage": "2 - sender picks its tokens"
+            },
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.119:20000",
+              "code": "-",
+              "count": 94,
+              "explain": "the sender's node did not answer the lab's API call (no reason from Rubix)",
+              "known_issue": "",
+              "reached_rubix": false,
+              "reason": "signature step failed: timeout",
+              "side": "lab -> sender",
+              "stage": "0 - the lab calls the sender's API"
+            },
+            {
+              "at_node_under_test": false,
+              "called": "192.168.1.124:20000",
+              "code": "core/minterallowlist, core/consensus/checks.go",
+              "count": 9,
+              "explain": "the token's genesis was not minted by an allowed minter (or its genesis could not be fetched)",
+              "known_issue": "R-31 the whole-token genesis could not be fetched for a part",
+              "reached_rubix": true,
+              "reason": "peer request failed: status=400 body={\"referenceId\":\"\",\"quorumSignature\":\"\",\"message\":\"initiateConsensusHandler: transaction info validation failed: ValidateTransaction: ValidateMinterAllowlist: minte",
+              "side": "quorum",
+              "stage": "5 - quorum validates the transaction"
+            }
+          ],
+          "refused": 243,
+          "shortages": 140,
+          "slowest_s": 60.4
+        },
+        "delivery_after_reopen": {
+          "credited": 0,
+          "not_credited": [],
+          "read_after_reopen": 0
+        },
+        "elapsed_s": 467,
+        "gap_s": 3.0,
+        "oom_kills": [],
+        "quorum": "192.168.1.107:20000",
+        "receiver": "192.168.1.110:20000",
+        "sender": "192.168.1.108:20000",
+        "window_s": 420
+      },
+      "parcel": "",
+      "path": {
+        "192.168.1.108": {
+          "everything it sent": 56673,
+          "replies to connections opened outward": 40947,
+          "swarm 4002": 21608
+        },
+        "192.168.1.110": {
+          "everything it sent": 47555,
+          "replies to connections opened outward": 31331,
+          "swarm 4002": 27551
+        },
+        "192.168.1.111": {
+          "everything it sent": 48054,
+          "replies to connections opened outward": 33896,
+          "swarm 4002": 30541
+        },
+        "192.168.1.112": {
+          "everything it sent": 56329,
+          "replies to connections opened outward": 42442,
+          "swarm 4002": 28578
+        },
+        "192.168.1.113": {
+          "everything it sent": 70450,
+          "replies to connections opened outward": 55440,
+          "swarm 4002": 42605
+        },
+        "192.168.1.116": {
+          "everything it sent": 66433,
+          "replies to connections opened outward": 54407,
+          "swarm 4002": 28717
+        },
+        "192.168.1.118": {
+          "everything it sent": 48526,
+          "replies to connections opened outward": 35955,
+          "swarm 4002": 32331
+        },
+        "192.168.1.119": {
+          "everything it sent": 64358,
+          "replies to connections opened outward": 51694,
+          "swarm 4002": 31744
+        },
+        "192.168.1.120": {
+          "everything it sent": 2253,
+          "replies to connections opened outward": 2163
+        },
+        "192.168.1.121": {
+          "everything it sent": 49025,
+          "replies to connections opened outward": 36386,
+          "swarm 4002": 32497
+        },
+        "192.168.1.124": {
+          "everything it sent": 52588,
+          "replies to connections opened outward": 40017,
+          "swarm 4002": 29810
+        },
+        "192.168.1.125": {
+          "everything it sent": 58301,
+          "replies to connections opened outward": 45538,
+          "swarm 4002": 32842
+        },
+        "192.168.1.126": {
+          "everything it sent": 64248,
+          "replies to connections opened outward": 52163,
+          "swarm 4002": 21910
+        },
+        "192.168.1.128": {
+          "everything it sent": 46224,
+          "replies to connections opened outward": 34024,
+          "swarm 4002": 28961
+        },
+        "192.168.1.129": {
+          "everything it sent": 49970,
+          "replies to connections opened outward": 37508,
+          "swarm 4002": 31716
+        },
+        "192.168.1.130": {
+          "everything it sent": 52995,
+          "replies to connections opened outward": 40485,
+          "swarm 4002": 36968
+        },
+        "192.168.1.131": {
+          "everything it sent": 56464,
+          "replies to connections opened outward": 43658,
+          "swarm 4002": 36302
+        },
+        "192.168.1.132": {
+          "everything it sent": 49629,
+          "replies to connections opened outward": 37461,
+          "swarm 4002": 32767
+        },
+        "192.168.1.134": {
+          "everything it sent": 48394,
+          "replies to connections opened outward": 34743,
+          "swarm 4002": 28837
+        },
+        "192.168.1.137": {
+          "everything it sent": 52642,
+          "replies to connections opened outward": 38949,
+          "swarm 4002": 33617
+        },
+        "192.168.1.139": {
+          "everything it sent": 48290,
+          "replies to connections opened outward": 35251,
+          "swarm 4002": 30984
+        },
+        "192.168.1.140": {
+          "everything it sent": 47518,
+          "replies to connections opened outward": 34297,
+          "swarm 4002": 29863
+        },
+        "192.168.1.141": {
+          "everything it sent": 61080,
+          "replies to connections opened outward": 47705,
+          "swarm 4002": 41692
+        },
+        "192.168.1.144": {
+          "everything it sent": 59111,
+          "replies to connections opened outward": 45908,
+          "swarm 4002": 33161
+        }
+      },
+      "pressure": {
+        "by_node": {
+          "192.168.1.107:20000": {
+            "conntrack_max": 262144,
+            "conntrack_peak": 7128,
+            "pids": [
+              "412059"
+            ],
+            "rss_peak_mb": 78,
+            "rubix_replaced": false,
+            "tcp_peak": 5038
+          }
+        },
+        "readings": 89
+      },
+      "profile": "all-shut",
+      "quorum": "192.168.1.107:20000",
+      "quorum_free_tokens_before": 9001,
+      "receiver": "192.168.1.110:20000",
+      "role": "quorum",
+      "sender": "192.168.1.108:20000",
+      "verdict": "observed"
+    }
+  ],
+  "tightest_that_worked": {}
+}

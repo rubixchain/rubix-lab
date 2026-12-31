@@ -68,6 +68,7 @@ SHAPE_CHUNK = 0.4
 # (R-05, seen as "current balance 125.92999999999999, transfer amount 125.93").
 PARCEL_SPARE = 20
 
+DROP_PAYER_AFTER = 5             # refusals in a row for want of a token
 SAMPLE_EVERY = 5                 # seconds between machine readings
 SETTLE = 3
 
@@ -613,23 +614,47 @@ def run_under_load(role, who, others, parcel, window, gap, roles_for, say=print)
 
     sent, lock = [], threading.Lock()
     stop = threading.Event()
+    # A payer whose own wallet has nothing the planner can take will refuse
+    # instantly, for ever: on 2026-12-29 one machine burned 139 of a window's
+    # attempts that way in all eight windows, and an instant refusal makes the
+    # loop spin, so it crowded out the payers that were working. Such a payer is
+    # taken out of the window and named. The node under test is never dropped -
+    # it is the subject, and its own shortage is a reading, not noise.
+    dropped = []
 
     def keep_paying(pair):
         s_node, s_did, r_node, r_did = pair
-        n = 0
+        n, short_in_a_row = 0, 0
         while not stop.is_set() and time.time() < deadline:
             n += 1
             at = time.time()
             ok, message, result = rc.initiate_transaction(
                 s_node["host"], s_did, r_did, rbt=PART_RBT,
                 memo="port-necessity {} continuous".format(role))
+            why = "" if ok else str(message or "")[:200]
             with lock:
                 sent.append({"from": s_node["host"], "to": r_node["host"],
                              "r_did": r_did, "accepted": bool(ok),
                              "tx": _tx_of(result) if ok else "",
-                             "why": "" if ok else str(message or "")[:200],
+                             "why": why,
                              "secs": round(time.time() - at, 1),
                              "at_s": round(at - started, 1), "n": n})
+            if ok or not SHORTAGE[0].search(why):
+                short_in_a_row = 0
+            else:
+                short_in_a_row += 1
+                if (short_in_a_row >= DROP_PAYER_AFTER
+                        and s_node["host"] != under_test["host"]):
+                    with lock:
+                        dropped.append({
+                            "host": s_node["host"], "did": s_did,
+                            "after_attempts": n,
+                            "at_s": round(time.time() - started, 1),
+                            "why": why})
+                    say("         {} dropped from this window: {} refusals in a "
+                        "row for want of a token it could take"
+                        .format(s_node["host"], short_in_a_row))
+                    return
             if not stop.is_set():
                 stop.wait(gap)
 
@@ -757,6 +782,8 @@ def run_under_load(role, who, others, parcel, window, gap, roles_for, say=print)
             "first_refusal_after_n": min((s["n"] for s in refused), default=None),
             "reasons": reasons,
             "slowest_s": max((s["secs"] for s in sent), default=0),
+            "payers_dropped": dropped,
+            "paid_to_the_end": len(pairs) - len(dropped),
         },
         "bulk": bulk,
         "sender": sender["host"], "receiver": receiver["host"],
@@ -800,6 +827,15 @@ def window_lines(record):
         if cont.get("shortages"):
             out.append("{} were a token shortage at the payer or the quorum, not a "
                        "refusal of the operation".format(cont["shortages"]))
+    if cont.get("payers_dropped"):
+        out.append("{} of {} machine(s) were dropped mid-window for want of a token "
+                   "they could spend; {} paid to the end".format(
+                       len(cont["payers_dropped"]), record["at_once"],
+                       cont.get("paid_to_the_end")))
+        for gone in cont["payers_dropped"][:6]:
+            out.append("  {} after {} attempt(s), at {}s: {}".format(
+                gone["host"], gone["after_attempts"], gone["at_s"],
+                gone["why"][:120]))
         for group in cont["reasons"][:4]:
             out.append("  x{} {}{}".format(
                 group["count"],

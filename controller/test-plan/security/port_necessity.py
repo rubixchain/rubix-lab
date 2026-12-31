@@ -378,6 +378,16 @@ def counting_rules(ports, watched):
              "sudo iptables -I {c} 1 -j {s}".format(c=CHAIN, s=SEEN)]
     for ip in watched:
         lines.append("sudo iptables -A {} -s {}".format(SEEN, ip))
+        # Fresh connections, counted apart from the rest. This is the one
+        # reading that can answer what a node needs to JOIN rather than to keep
+        # working: a peer whose connection already exists is let in by the
+        # ESTABLISHED rule whatever the drops say, so only a NEW packet to a
+        # closed port shows a peer being turned away.
+        lines.append("sudo iptables -A {} -s {} -m conntrack --ctstate NEW"
+                     .format(SEEN, ip))
+        for port in ports.get("swarm", ()):
+            lines.append("sudo iptables -A {} -s {} -p tcp --dport {} "
+                         "-m conntrack --ctstate NEW".format(SEEN, ip, port))
         # Replies on connections opened OUTWARD from this machine. With every
         # port shut this is the only way traffic can still arrive, so it is the
         # answer to "how are they still talking?". It cannot be narrowed to one
@@ -413,15 +423,21 @@ def read_paths(machine, watched, ports, controller):
         source = next((f for f in fields if f in who), "")
         if not source or not pkts:
             continue
+        match = re.search(r"dpt:(\d+)", line)
+        fresh = "NEW" in line and "ESTABLISHED" not in line
         if "ESTABLISHED" in line:
             who[source]["replies to connections opened outward"] = pkts
+        elif match and fresh:
+            port = match.group(1)
+            who[source]["FRESH connections to {} {}".format(
+                port_name.get(port, "port"), port)] = pkts
+        elif fresh:
+            who[source]["fresh connections to this machine"] = pkts
+        elif match:
+            port = match.group(1)
+            who[source]["{} {}".format(port_name.get(port, "port"), port)] = pkts
         else:
-            match = re.search(r"dpt:(\d+)", line)
-            if match:
-                port = match.group(1)
-                who[source]["{} {}".format(port_name.get(port, "port"), port)] = pkts
-            else:
-                who[source]["everything it sent"] = pkts
+            who[source]["everything it sent"] = pkts
     return dict((ip, v) for ip, v in who.items() if v)
 
 
@@ -978,7 +994,7 @@ def prepare(who, role, apply_changes, others=(), sender_floor=None,
 # Report
 # ---------------------------------------------------------------------------
 
-def summarise_load(rows):
+def summarise_load(rows, parcel_setup=None):
     """Under load the run records what happened; it does not rule on it.
 
     So this is a table of facts: how much got through, what Rubix said when it
@@ -1035,6 +1051,28 @@ def summarise_load(rows):
     print("   A rung whose SHORT is large measured a wallet, not a port - raise")
     print("   --quorum-tokens and run it again.")
     print("   RSS peaks and conntrack are in the report's \"pressure\" per row.")
+    gone = {}
+    for row in rows:
+        for payer in ((row.get("load") or {}).get("continuous", {})
+                      .get("payers_dropped") or []):
+            gone.setdefault(payer["host"], set()).add(row["profile"])
+    if gone:
+        print()
+        print("   Machines dropped mid-window for want of a token they could spend -")
+        print("   their own wallet, nothing to do with these ports:")
+        for host in sorted(gone):
+            print("      {} - in rung(s): {}".format(host, ", ".join(sorted(gone[host]))))
+    if parcel_setup and parcel_setup.get("asked_for") and not parcel_setup.get("built"):
+        print()
+        print("   BULK reads \"not sent\" in every rung because the parcel of {} part"
+              .format(parcel_setup["asked_for"]))
+        print("   tokens was never built. Where its set-up stopped:")
+        for step in parcel_setup.get("stages") or []:
+            print("      {} {} - {}".format(
+                "ok  " if step["ok"] else "STOP", step["stage"], step["note"]))
+        if not parcel_setup.get("stages"):
+            print("      nothing was attempted - the run was not --apply, or "
+                  "--bulk-tokens was 0.")
     known = {}
     for row in rows:
         for group in ((row.get("load") or {}).get("continuous", {}).get("reasons") or []):
@@ -1045,13 +1083,27 @@ def summarise_load(rows):
         print("   Refusals that are known Rubix issues, not port findings:")
         for name, count in sorted(known.items(), key=lambda kv: -kv[1]):
             print("      x{} {}".format(count, name))
-    reached = {}
+    reached, tried = {}, {}
     for row in rows:
         for who_ip, detail in (row.get("path") or {}).items():
             if not isinstance(detail, dict):
                 continue
             for port_name, packets in detail.items():
                 if port_name.startswith("replies") or port_name.startswith("everything"):
+                    continue
+                if port_name.startswith("fresh connections to this"):
+                    continue
+                if port_name.startswith("FRESH"):
+                    # A peer opening a connection of its own - counted whether the
+                    # rung let it through or dropped it, because the counting
+                    # chain sits above both. This is the reading for what a node
+                    # needs to JOIN, as against to keep working.
+                    name = port_name[len("FRESH connections to "):]
+                    seen = tried.setdefault(name, {"rungs": set(), "packets": 0,
+                                                   "addresses": set()})
+                    seen["rungs"].add(row["profile"])
+                    seen["packets"] += packets
+                    seen["addresses"].add(who_ip)
                     continue
                 reached.setdefault(port_name, set()).add(row["profile"])
     print()
@@ -1063,6 +1115,15 @@ def summarise_load(rows):
     else:
         print("   Nothing arrived on any port of the node itself in any rung: every")
         print("   packet came back on a connection the node had opened outward.")
+    if tried:
+        print()
+        print("   Ports a peer tried to OPEN a connection to (counted above the rung's")
+        print("   own accept and drop, so a rung that closed the port still shows them):")
+        for name in sorted(tried, key=lambda k: -tried[k]["packets"]):
+            seen = tried[name]
+            print("      {} - {} packets from {} address(es), in rung(s): {}".format(
+                name, seen["packets"], len(seen["addresses"]),
+                ", ".join(sorted(seen["rungs"]))))
     return {}
 
 
@@ -1282,6 +1343,15 @@ def main():
     # ladder, and moved to the rung's payer between rungs - set-up, never part
     # of what a rung measures.
     parcel = None
+    # Every stage of the parcel's set-up is recorded, not only printed: when the
+    # bulk transfer does not happen, the reason has to be IN the report.
+    parcel_setup = {"asked_for": args.bulk_tokens if args.load else 0,
+                    "built": False, "stages": []}
+
+    def setup_step(stage, ok, note):
+        parcel_setup["stages"].append(
+            {"stage": stage, "ok": bool(ok), "note": str(note)[:400]})
+
     if args.load and args.bulk_tokens and args.apply:
         # The bank must hold more than it hands over, and the holder more than
         # it sends: a wallet holding exactly what it pays cannot pay it
@@ -1308,12 +1378,17 @@ def main():
         # wallet that will pay at it.
         try:
             arm_quorum(who, candidates, QUORUM_FLOOR + need * load_ops.GRAIN * 2)
+            setup_step("arm the quorum for the parcel work", True,
+                       "armed {}".format(who["quorum"]["host"]))
         except Exception as exc:
+            setup_step("arm the quorum for the parcel work", False, str(exc)[:200])
             sys.exit("ERROR: could not arm a quorum for the parcel work: {}"
                      .format(str(exc)[:200]))
 
         bank, bank_did, held, note = load_ops.find_parts_bank(candidates, need)
         print("      {}".format(note))
+        setup_step("look for a wallet already holding {} part tokens".format(need),
+                   bool(bank), note)
         if not bank:
             bank, bank_did = candidates[0]
             sink = who["receiver"] if bank["host"] != who["receiver"]["host"] \
@@ -1322,6 +1397,7 @@ def main():
                 bank, bank_did, sink, who["dids"][sink["host"]], need,
                 who["dids"][who["quorum"]["host"]], say=print)
             print("      {}".format(note))
+            setup_step("shape a parts bank on {}".format(bank["host"]), ok, note)
             if not ok:
                 print("      NOTE: the parcel could not be built, so the windows will "
                       "run with their continuous load only.")
@@ -1340,10 +1416,14 @@ def main():
                 args.bulk_tokens + load_ops.PARCEL_SPARE,
                 who["dids"][who["quorum"]["host"]])
             print("      {}".format(note))
+            setup_step("hand the parcel to {}".format(holder["host"]), okp, note)
             if not okp:
                 print("      NOTE: the windows will run with their continuous load only.")
                 parcel = None
             else:
+                parcel_setup["built"] = True
+                parcel_setup["bank"] = bank["host"]
+                parcel_setup["holder"] = holder["host"]
                 print("      the parts bank is {} (DID {}); the parcel is held by {}"
                       .format(bank["host"], bank_did[:16], holder["host"]))
 
@@ -1549,7 +1629,7 @@ def main():
     if not args.apply:
         tightest = {}
     elif args.load:
-        tightest = summarise_load(rows)
+        tightest = summarise_load(rows, parcel_setup)
     else:
         tightest = summarise(rows)
 
@@ -1567,6 +1647,7 @@ def main():
                                  "bulk_tokens": args.bulk_tokens,
                                  "part_rbt": load_ops.PART_RBT,
                                  "parts_bank": (parcel or {}).get("bank", {}).get("host", ""),
+                                 "parcel_setup": parcel_setup,
                                  "faucet_draw_projected": round(draw)}
                                 if args.load else None),
                        "rows": rows, "tightest_that_worked": tightest},
